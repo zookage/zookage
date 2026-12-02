@@ -1,0 +1,80 @@
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+components:
+  client: true
+  common: true
+  console: true
+  hbase: false
+  hdfs: true
+  hive: true
+  hive-metastore: true
+  kerberos: false
+  keycloak: false
+  mapreduce: false
+  openldap: true
+  ozone: false
+  postgres: true
+  ranger: false
+  spark: false
+  tez: true
+  trino: false
+  yarn: true
+  zookeeper: false
+
+clients:
+  hbase: false
+  hive: true
+  ozone: false
+  spark: false
+  tez: false
+  trino: false
+  zookeeper: false
+
+security:
+  authentication: simple
+  authorization: none
+hive:
+  executionMode: container
+hdfs:
+  ha:
+    enabled: false
+yarn:
+  ha:
+    enabled: false
+
+# Override an individual patch, e.g. {authn-hdfs: false}, when testing a partial configuration.
+features: {}
+
+images:
+  zookage-util: zookage/zookage-util:0.6.0
+  zookage-console: zookage/zookage-console:0.6.0
+  zookage-hadoop: zookage/zookage-hadoop:3.4.3-zookage-0.6
+  zookage-hbase: zookage/zookage-hbase:2.6.7-zookage-0.6
+  zookage-hive: zookage/zookage-hive:4.2.1-zookage-0.6
+  zookage-hive-metastore: zookage/zookage-hive-metastore:4.2.1-zookage-0.6
+  zookage-kdc: zookage/zookage-kdc:0.6.0
+  zookage-keycloak: zookage/zookage-keycloak:26.8-zookage-0.6
+  zookage-openldap: zookage/zookage-openldap:0.6.0
+  zookage-ozone: zookage/zookage-ozone:2.2.2-zookage-0.6
+  zookage-postgres: postgres:18.7
+  zookage-ranger: zookage/zookage-ranger:2.9.0-zookage-0.6
+  zookage-spark: zookage/zookage-spark:4.1.4-zookage-0.6
+  zookage-tez: zookage/zookage-tez:0.10.5-zookage-0.6
+  zookage-trino: zookage/zookage-trino:484-zookage-0.6
+  zookage-zookeeper: zookage/zookage-zookeeper:3.9.7-zookage-0.6
+
+# These settings take precedence over the selected features' configuration defaults.
+config:
+  common: {}
+  hdfs: {}
+  mapreduce: {}

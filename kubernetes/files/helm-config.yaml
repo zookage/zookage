@@ -1,0 +1,390 @@
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+configMaps:
+  shared-conf:
+    files:
+    - shared/zookage-ca.crt
+    binaryFiles:
+    - shared/zookage-truststore.jks
+  yarn-container-executor-conf:
+    files:
+    - yarn/container-executor.cfg
+  hadoop-conf:
+    files:
+    - hadoop/core-site.xml
+    - hadoop/hadoop-metrics2.properties
+    - hadoop/log4j.properties
+  hadoop-hdfs-conf:
+    scope: hdfs
+    files:
+    - hadoop/core-site.xml
+    - hadoop/hadoop-metrics2.properties
+    - hadoop/log4j.properties
+  hadoop-mapreduce-conf:
+    scope: mapreduce
+    files:
+    - hadoop/core-site.xml
+    - hadoop/hadoop-metrics2.properties
+    - hadoop/log4j.properties
+  hadoop-yarn-conf:
+    files:
+    - hadoop/core-site.xml
+    - hadoop/hadoop-metrics2.properties
+    - hadoop/log4j.properties
+    - hadoop/tez-am-jaas.conf
+  hdfs-conf:
+    files:
+    - hdfs/hdfs-site.xml
+    - hdfs/ssl-server.xml
+    - hdfs/ssl-client.xml
+    - hdfs/httpfs-log4j.properties
+    - hdfs/httpfs-site.xml
+    - hdfs/ranger-hdfs-audit.xml
+    - hdfs/ranger-hdfs-policymgr-ssl.xml
+    - hdfs/ranger-hdfs-security.xml
+  mapreduce-conf:
+    files:
+    - mapreduce/mapred-site.xml
+  yarn-conf:
+    files:
+    - yarn/capacity-scheduler.xml
+    - yarn/ranger-yarn-audit.xml
+    - yarn/ranger-yarn-policymgr-ssl.xml
+    - yarn/ranger-yarn-security.xml
+    - yarn/yarn-site.xml
+  hbase-conf:
+    files:
+    - hbase/hadoop-metrics2-hbase.properties
+    - hbase/hbase-site.xml
+    - hbase/log4j2.properties
+    - hbase/ranger-hbase-audit.xml
+    - hbase/ranger-hbase-policymgr-ssl.xml
+    - hbase/ranger-hbase-security.xml
+  hive-conf:
+    files:
+    - hive/beeline-hs2-connection.xml
+    - hive/hive-log4j2.properties
+    - hive/hive-site.xml
+    - hive/llap-daemon-log4j2.properties
+    - hive/llap-udfs.lst
+    - hive/ranger-hive-audit.xml
+    - hive/ranger-hive-policymgr-ssl.xml
+    - hive/ranger-hive-security.xml
+  hive-metastore-conf:
+    files:
+    - hive-metastore/metastore-log4j2.properties
+    - hive-metastore/metastore-site.xml
+    - hive-metastore/ranger-hive-audit.xml
+    - hive-metastore/ranger-hive-policymgr-ssl.xml
+    - hive-metastore/ranger-hive-security.xml
+  keycloak-conf:
+    files:
+    - keycloak/keycloak.conf
+    - keycloak/realm-export.json
+  kerberos-conf:
+    files:
+    - kerberos/kdc.conf
+    - kerberos/krb5.conf
+    - kerberos/service.keyfile
+    binaryFiles:
+    - kerberos/.k5.ZOOKAGE.LOCAL
+  openldap-conf:
+    files:
+    - openldap/bootstrap.ldif
+  sssd-conf:
+    files:
+    - sssd/sssd.conf
+  ozone-conf:
+    files:
+    - ozone/dn-audit-log4j2.properties
+    - ozone/hadoop-metrics2-hddsdatanode.properties
+    - ozone/hadoop-metrics2-ozonemanager.properties
+    - ozone/hadoop-metrics2-recon.properties
+    - ozone/hadoop-metrics2-s3gateway.properties
+    - ozone/hadoop-metrics2-storagecontainermanager.properties
+    - ozone/hadoop-metrics2-xceiverclientmetrics.properties
+    - ozone/log4j.properties
+    - ozone/om-audit-log4j2.properties
+    - ozone/ozone-site.xml
+    - ozone/recon-log4j2.properties
+    - ozone/s3g-audit-log4j2.properties
+    - ozone/scm-audit-log4j2.properties
+    - ozone/ranger-ozone-audit.xml
+    - ozone/ranger-ozone-policymgr-ssl.xml
+    - ozone/ranger-ozone-security.xml
+  ranger-conf:
+    files:
+    - ranger/core-site.xml
+    - ranger/install.properties
+    - ranger/log4j.properties
+    - ranger/logback.xml
+    - ranger/ranger-admin-site.xml
+    - ranger/ranger-ugsync-site.xml
+    - ranger/ranger-role-hbase-admin.json
+    - ranger/ranger-role-hdfs-admin.json
+    - ranger/ranger-role-hive-admin.json
+    - ranger/ranger-role-mapred-admin.json
+    - ranger/ranger-role-ozone-admin.json
+    - ranger/ranger-role-ranger-admin.json
+    - ranger/ranger-role-spark-admin.json
+    - ranger/ranger-role-tez-admin.json
+    - ranger/ranger-role-trino-admin.json
+    - ranger/ranger-role-warehouse-admin.json
+    - ranger/ranger-role-yarn-admin.json
+    - ranger/ranger-service-hbase.json
+    - ranger/ranger-service-hdfs.json
+    - ranger/ranger-service-hive.json
+    - ranger/ranger-service-ozone.json
+    - ranger/ranger-service-trino.json
+    - ranger/ranger-service-yarn.json
+    - ranger/ranger-policies.json
+  spark-conf:
+    files:
+    - spark/log4j.properties
+    - spark/spark-defaults.conf
+    - spark/spark-env.sh
+  tez-conf:
+    files:
+    - tez/tez-site.xml
+  tez-ui-conf:
+    files:
+    - tez/ui/configs.js
+    - tez/ui/tez-ui.xml
+    - tez/ui/jaas.conf
+    - tez/ui/web.xml
+  trino-catalog:
+    files:
+    - trino/catalog/hive.properties
+    - trino/catalog/iceberg.properties
+    - trino/catalog/tpcds.properties
+    - trino/catalog/tpch.properties
+  trino-conf:
+    files:
+    - trino/cli.properties
+    - trino/config-coordinator.properties
+    - trino/config-worker.properties
+    - trino/jvm.config
+    - trino/log.properties
+    - trino/node.properties
+    - trino/access-control.properties
+    - trino/ranger-trino-audit.xml
+    - trino/ranger-trino-policymgr-ssl.xml
+    - trino/ranger-trino-security.xml
+  zookeeper-conf:
+    files:
+    - zookeeper/log4j.properties
+    - zookeeper/server-jaas.conf
+    - zookeeper/zoo.cfg
+environments:
+  hadoop-env:
+    HADOOP_HOME: "/opt/hadoop"
+    HADOOP_CONF_DIR: "/etc/hadoop/conf"
+    HADOOP_LOG_DIR: "/mnt/log"
+    HADOOP_OPTIONAL_TOOLS: hadoop-aws
+  hbase-env:
+    HBASE_HOME: "/opt/hbase"
+    HBASE_CONF_DIR: "/etc/hbase/conf"
+    HBASE_SECURITY_LOGGER: INFO,console
+    HBASE_ZNODE_FILE: "/mnt/hbase.znode"
+    LD_LIBRARY_PATH: "/opt/hadoop/lib/native"
+  httpfs-env:
+    HTTPFS_TEMP: "/mnt/tmp"
+    HADOOP_LOG_DIR: "/mnt/log"
+    # Hadoop 2.x reads HTTPFS_LOG.
+    HTTPFS_LOG: "/mnt/log"
+    HTTPFS_SILENT: 'false'
+    HTTPFS_CONFIG: "/etc/hadoop/conf"
+    CATALINA_BASE: "/mnt/catalina"
+  hive-env:
+    HIVE_HOME: "/opt/hive"
+    HIVE_CONF_DIR: "/etc/hive/conf"
+  hive-metastore-env:
+    METASTORE_HOME: "/opt/hive-metastore"
+    METASTORE_CONF_DIR: "/etc/hive-metastore/conf"
+  java-env:
+    JAVA_TOOL_OPTIONS: >-
+      -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
+      --add-opens=java.base/java.lang=ALL-UNNAMED
+  ozone-env:
+    OZONE_HOME: "/opt/ozone"
+    OZONE_CONF_DIR: "/etc/ozone/conf"
+    OZONE_LOG_DIR: "/mnt/log"
+    OZONE_OPTS: "-Dnative.lib.tmp.dir=/tmp"
+  ranger-env:
+    RANGER_HOME: "/opt/ranger"
+    RANGER_CONF: "/etc/ranger/conf"
+  spark-env:
+    SPARK_HOME: "/opt/spark"
+    SPARK_CONF_DIR: "/etc/spark/conf"
+    LD_LIBRARY_PATH: "/opt/hadoop/lib/native"
+  tez-env:
+    TEZ_JARS: "/opt/tez"
+    TEZ_CONF_DIR: "/etc/tez/conf"
+  trino-env:
+    TRINO_HOME: "/opt/trino"
+    TRINO_CONFIG: "/etc/trino/conf/cli.properties"
+  zookeeper-env:
+    ZOOCFGDIR: "/etc/zookeeper/conf"
+    ZOO_LOG_DIR: "/mnt/log"
+secrets:
+  client-secret:
+    files:
+    - client/client.keytab
+  aws-secret-env:
+    data:
+      AWS_ACCESS_KEY_ID: zookage
+      AWS_SECRET_ACCESS_KEY: zookage-dummy
+  trino-secret:
+    files:
+    - trino-coordinator/trino-coordinator.jks
+  trino-secret-env:
+    data:
+      TRINO_REST_CATALOG_OAUTH2_CLIENT_ID: trino
+      TRINO_REST_CATALOG_OAUTH2_CLIENT_SECRET: trino
+      TRINO_INTERNAL_SHARED_SECRET: trino
+  trino-kerberos-secret:
+    files:
+    - trino/trino.keytab
+  hadoop-secret:
+    files:
+    - hadoop/ldap.jceks
+    - hadoop/s3a.jceks
+  hbase-secret:
+    files:
+    - hbase/hbase.keytab
+  hdfs-secret:
+    files:
+    - hdfs/hdfs.jks
+    - hdfs/hdfs.keytab
+    - hdfs/httpfs-signature.secret
+  hive-secret:
+    files:
+    - hive/hive.keytab
+  hive-metastore-secret:
+    files:
+    - hive-metastore/hive-metastore.jceks
+  mapreduce-secret:
+    files:
+    - mapreduce/mapreduce.keytab
+  ozone-secret:
+    files:
+    - ozone/ozone-http-auth-signature.secret
+    - ozone/ozone.keytab
+  ranger-secret:
+    files:
+    - ranger/ranger.keytab
+  spark-secret:
+    files:
+    - spark/spark.keytab
+  spark-secret-env:
+    data:
+      SPARK_JWS_SECRET_KEY: sb3XQK_dKB-L2Q-Ms0RDSCWpoM-Jdgbx9cUA46K-2js
+  tez-secret:
+    files:
+    - tez/tez.keytab
+  yarn-secret:
+    files:
+    - yarn/yarn.keytab
+  zookeeper-secret:
+    files:
+    - zookeeper/zookeeper.keytab
+features:
+  authn-hbase:
+    common:
+      hbase_security_authentication: kerberos
+      hbase_security_authentication_ui: kerberos
+  authn-hdfs:
+    common:
+      hadoop_security_authentication: kerberos
+      hadoop_rpc_protection: privacy
+      hadoop_dfs_block_access_token_enable: 'true'
+      hadoop_dfs_data_transfer_protection: authentication
+      hadoop_dfs_http_policy: HTTPS_ONLY
+    hdfs:
+      hadoop_http_authentication_type: kerberos
+      hadoop_http_authentication_kerberos_principal: HTTP/_HOST@ZOOKAGE.LOCAL
+      hadoop_http_authentication_kerberos_keytab: "/run/secrets/zookage/hdfs/hdfs.keytab"
+  authn-hive-metastore:
+    common:
+      hive_metastore_catalog_servlet_auth: oauth2
+  authn-hive:
+    common:
+      hive_server2_authentication: KERBEROS
+  authn-mapreduce:
+    mapreduce:
+      hadoop_http_filter_initializers: org.apache.hadoop.security.AuthenticationFilterInitializer
+      hadoop_http_authentication_type: kerberos
+      hadoop_http_authentication_kerberos_principal:
+        HTTP/mapreduce-historyserver-0.mapreduce-historyserver.zookage.svc.cluster.local@ZOOKAGE.LOCAL
+      hadoop_http_authentication_kerberos_keytab: "/run/secrets/zookage/mapreduce/mapreduce.keytab"
+  authn-ozone:
+    common:
+      ozone_security_enabled: 'true'
+      hadoop_rpc_protection: privacy
+  authn-tez:
+    common:
+      tez_ui_authentication: kerberos
+  authn-trino:
+    common:
+      trino_iceberg_oauth2_enabled: 'true'
+  authn-yarn:
+    common:
+      hadoop_yarn_nodemanager_container_executor_class: org.apache.hadoop.yarn.server.nodemanager.LinuxContainerExecutor
+      hadoop_yarn_timeline_service_http_authentication_type: kerberos
+  authn-zookeeper:
+    common:
+      zookeeper_security_authentication: kerberos
+  authz-hbase:
+    common:
+      hbase_coprocessor_classes: org.apache.ranger.authorization.hbase.RangerAuthorizationCoprocessor
+  authz-hdfs:
+    common:
+      hadoop_dfs_namenode_inode_attributes_provider_class: org.apache.ranger.authorization.hadoop.RangerHdfsAuthorizer
+  authz-hive-metastore:
+    common:
+      metastore_security_authorization_manager:
+        org.apache.ranger.authorization.hive.authorizer.RangerHiveAuthorizerFactory
+      metastore_pre_event_listeners:
+        org.apache.hadoop.hive.ql.security.authorization.plugin.metastore.HiveMetaStoreAuthorizer
+  authz-hive:
+    common:
+      hive_security_authorization_manager: org.apache.ranger.authorization.hive.authorizer.RangerHiveAuthorizerFactory
+  authz-ozone:
+    common:
+      ozone_acl_authorizer_class: org.apache.ranger.authorization.ozone.authorizer.RangerOzoneAuthorizer
+  authz-trino:
+    common:
+      trino_access_control_name: ranger
+  authz-yarn:
+    common:
+      hadoop_yarn_acl_enable: 'true'
+      hadoop_yarn_authorization_provider: org.apache.ranger.authorization.yarn.authorizer.RangerYarnAuthorizer
+  ha-hdfs:
+    common:
+      hadoop_dfs_ha_namenodes: namenode-0,namenode-1
+      hadoop_dfs_ha_automatic_failover_enabled: 'true'
+      hadoop_dfs_ha_fencing_methods: shell(true)
+      hadoop_dfs_namenode_shared_edits_dir:
+        "qjournal://hdfs-journalnode-0.hdfs-journalnode.zookage.svc.cluster.local:8485;\
+        hdfs-journalnode-1.hdfs-journalnode.zookage.svc.cluster.local:8485;\
+        hdfs-journalnode-2.hdfs-journalnode.zookage.svc.cluster.local:8485/zookage"
+  ha-yarn:
+    common:
+      hadoop_yarn_resourcemanager_ha_enabled: 'true'
+      hadoop_yarn_resourcemanager_ha_rm_ids: resourcemanager-0,resourcemanager-1
+  llap-hive:
+    common:
+      hive_execution_mode: llap
+      hive_llap_daemon_service_hosts: "@llap0"
+      hive_llap_execution_mode: only
+      tez_am_shuffle_auxiliary_service_id: mapreduce_shuffle

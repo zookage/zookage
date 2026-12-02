@@ -18,11 +18,28 @@ readonly bin_dir=$(cd "$(dirname "$0")"; pwd)
 readonly repo_dir=$(cd "${bin_dir}/.."; pwd)
 readonly util_image=${ZOOKAGE_UTIL_IMAGE:-zookage/zookage-util:0.6.0}
 
-# Complete template evaluation and hashing before changing the cluster.
-manifest=$(docker run --rm --network=none --read-only --tmpfs /tmp \
-  --mount "type=bind,source=${repo_dir}/kubernetes,target=/workspace,readonly" \
-  --workdir /workspace "${util_image}" \
-  kubectl kustomize . --enable-alpha-plugins) || exit $?
+# Build the complete manifest before changing the cluster.
+if [[ $# -eq 0 ]]; then
+  manifest=$(docker run --rm --network=none --read-only --tmpfs /tmp \
+    --mount "type=bind,source=${repo_dir}/kubernetes,target=/workspace,readonly" \
+    --workdir /workspace "${util_image}" \
+    kubectl kustomize . --enable-alpha-plugins) || exit $?
+elif [[ $1 == --helm && $# -le 2 ]]; then
+  profile=${2:-default}
+  helm_args=(--namespace "${NAMESPACE}")
+  if [[ ${profile} != default ]]; then
+    profile_file="${repo_dir}/kubernetes/profiles/${profile}.yaml"
+    if [[ ! ${profile} =~ ^[a-z0-9-]+$ || ! -f ${profile_file} ]]; then
+      echo "Unknown Helm profile: ${profile}" >&2
+      exit 1
+    fi
+    helm_args+=(--values "${profile_file}")
+  fi
+  manifest=$(helm template "${NAMESPACE}" "${repo_dir}/kubernetes" "${helm_args[@]}") || exit $?
+else
+  echo "Usage: $0 [--helm [profile]]" >&2
+  exit 1
+fi
 readonly manifest
 
 if kubectl get namespace ${NAMESPACE} &> /dev/null; then
