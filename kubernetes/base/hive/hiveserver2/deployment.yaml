@@ -41,6 +41,8 @@ spec:
         - configMapRef:
             name: tez-env
         env:
+        - name: HADOOP_HEAPSIZE
+          value: "512"
         - name: HIVE_CLASSPATH
           value: $(TEZ_CONF_DIR):$(TEZ_JARS)/*:$(TEZ_JARS)/lib/*
         readinessProbe:
