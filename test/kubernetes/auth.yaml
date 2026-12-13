@@ -42,10 +42,10 @@ transformers:
 images:
 - name: zookage-util
   newName: zookage/zookage-util
-  newTag: 0.6.0
+  newTag: 0.6.1
 - name: zookage-console
   newName: zookage/zookage-console
-  newTag: 0.6.0
+  newTag: 0.6.1
 - name: zookage-hadoop
   newName: zookage/zookage-hadoop
   newTag: 3.4.3-zookage-0.6
@@ -60,13 +60,13 @@ images:
   newTag: 4.2.1-zookage-0.6
 - name: zookage-kdc
   newName: zookage/zookage-kdc
-  newTag: 0.6.0
+  newTag: 0.6.1
 - name: zookage-keycloak
   newName: zookage/zookage-keycloak
   newTag: 26.8-zookage-0.6
 - name: zookage-openldap
   newName: zookage/zookage-openldap
-  newTag: 0.6.0
+  newTag: 0.6.1
 - name: zookage-ozone
   newName: zookage/zookage-ozone
   newTag: 2.2.2-zookage-0.6
