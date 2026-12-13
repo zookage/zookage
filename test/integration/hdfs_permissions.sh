@@ -28,7 +28,7 @@ check_hdfs_permissions() {
       if [[ ! -f "${cache}" ]]; then
         local principal
         case "${user}" in
-          alice|zookage) principal="${user}@ZOOKAGE.LOCAL" ;;
+          alice|bob|zookage) principal="${user}@ZOOKAGE.LOCAL" ;;
           hdfs) principal=hdfs/hdfs-mkdir@ZOOKAGE.LOCAL ;;
           hive) principal=hive/hive-metastore-server.zookage.svc.cluster.local@ZOOKAGE.LOCAL ;;
           trino) principal=trino/trino-coordinator.zookage.svc.cluster.local@ZOOKAGE.LOCAL ;;
@@ -67,13 +67,16 @@ check_hdfs_permissions() {
     local path=$1
     local user=$2
     local test_file="${path}/${user}-file"
+    local denied_user
 
     as_user "${user}" -mkdir "${path}"
     printf '%s\n' "${user}" | as_user "${user}" -put - "${test_file}"
     as_user "${user}" -cat "${test_file}"
-    expect_permission_denied alice -ls "${path}"
-    expect_permission_denied alice -cat "${test_file}"
-    expect_permission_denied alice -touchz "${path}/alice-file"
+    for denied_user in alice bob; do
+      expect_permission_denied "${denied_user}" -ls "${path}"
+      expect_permission_denied "${denied_user}" -cat "${test_file}"
+      expect_permission_denied "${denied_user}" -touchz "${path}/${denied_user}-file"
+    done
   }
 
   readonly test_name="permissions-$(date +%s)-$$-${RANDOM}"

@@ -51,6 +51,22 @@ userPassword: alice
 krbPrincipalName: alice@ZOOKAGE.LOCAL
 krbPrincipalKey:: MIG2oAMCAQGhAwIBAaIDAgEBowMCAQGkgZ8wgZwwVKAHMAWgAwIBAKFJMEegAwIBEqFABD4gACRn70wNfxGLlFV3PVKjTr+eG5EPuNo29xr421MHihWc0fWTpQC+4rYvllrkHooWkd0z+ET2lbJkSvWsTDBEoAcwBaADAgEAoTkwN6ADAgERoTAELhAApoY/jk+edVq+sCmLFBNZz9zCudyR5flsCwcgl++qfPjnBtvRpwr9WoHdnoE=
 
+dn: uid=bob,ou=users,dc=example,dc=com
+objectClass: top
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: krbPrincipalAux
+objectClass: krbTicketPolicyAux
+uid: bob
+cn: Bob
+sn: Bob
+uidNumber: 1003
+gidNumber: 1003
+homeDirectory: /home/bob
+userPassword: bob
+krbPrincipalName: bob@ZOOKAGE.LOCAL
+krbPrincipalKey:: MIG2oAMCAQGhAwIBAaIDAgEBowMCAQGkgZ8wgZwwVKAHMAWgAwIBAKFJMEegAwIBEqFABD4gAGxpd6dtZiDXjFREBeP3jfdvpVeaP5hOKoJGflju4J5d7JA/LZ8Ag1G/nlLek1C7oPTTHFm4P9W6XBTIjTBEoAcwBaADAgEAoTkwN6ADAgERoTAELhAAh4ngoXcya1okc5Gp2MiOglJWs/oxkN1ay3cLEYcQLxJoGSG5LpvhpOIq7Xk=
+
 dn: uid=hdfs,ou=users,dc=example,dc=com
 objectClass: top
 objectClass: inetOrgPerson
@@ -207,6 +223,12 @@ objectClass: top
 objectClass: posixGroup
 cn: alice
 gidNumber: 1002
+
+dn: cn=bob,ou=groups,dc=example,dc=com
+objectClass: top
+objectClass: posixGroup
+cn: bob
+gidNumber: 1003
 
 dn: cn=hadoop,ou=groups,dc=example,dc=com
 objectClass: top

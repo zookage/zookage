@@ -76,7 +76,7 @@ fi
 
 for service in "$@"; do
   case "${service}" in
-    client) dn_pattern='^uid=(alice|zookage),ou=users,dc=example,dc=com$' ;;
+    client) dn_pattern='^uid=(alice|bob|zookage),ou=users,dc=example,dc=com$' ;;
     *) dn_pattern="^uid=.*,ou=${service},ou=kerberos,dc=example,dc=com$" ;;
   esac
   generate_keytab "${secret_dir}/${service}/${service}.keytab" "${dn_pattern}"
