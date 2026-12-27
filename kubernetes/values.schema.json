@@ -1,0 +1,184 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "global": {
+      "type": "object"
+    },
+    "services": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "client": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "tools": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "hbase": {
+                  "type": "boolean"
+                },
+                "hive": {
+                  "type": "boolean"
+                },
+                "ozone": {
+                  "type": "boolean"
+                },
+                "spark": {
+                  "type": "boolean"
+                },
+                "tez": {
+                  "type": "boolean"
+                },
+                "trino": {
+                  "type": "boolean"
+                },
+                "zookeeper": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "console": {
+          "$ref": "#/$defs/service"
+        },
+        "hdfs": {
+          "$ref": "#/$defs/service"
+        },
+        "yarn": {
+          "$ref": "#/$defs/service"
+        },
+        "mapreduce": {
+          "$ref": "#/$defs/service"
+        },
+        "tez": {
+          "$ref": "#/$defs/service"
+        },
+        "hiveMetastore": {
+          "$ref": "#/$defs/service"
+        },
+        "hive": {
+          "$ref": "#/$defs/service"
+        },
+        "hbase": {
+          "$ref": "#/$defs/service"
+        },
+        "ozone": {
+          "$ref": "#/$defs/service"
+        },
+        "spark": {
+          "$ref": "#/$defs/service"
+        },
+        "trino": {
+          "$ref": "#/$defs/service"
+        },
+        "zookeeper": {
+          "$ref": "#/$defs/service"
+        },
+        "kerberos": {
+          "$ref": "#/$defs/service"
+        },
+        "keycloak": {
+          "$ref": "#/$defs/service"
+        },
+        "openldap": {
+          "$ref": "#/$defs/service"
+        },
+        "postgres": {
+          "$ref": "#/$defs/service"
+        },
+        "ranger": {
+          "$ref": "#/$defs/service"
+        }
+      }
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "util": {
+          "$ref": "#/$defs/image"
+        },
+        "console": {
+          "$ref": "#/$defs/image"
+        },
+        "hadoop": {
+          "$ref": "#/$defs/image"
+        },
+        "hbase": {
+          "$ref": "#/$defs/image"
+        },
+        "hive": {
+          "$ref": "#/$defs/image"
+        },
+        "hiveMetastore": {
+          "$ref": "#/$defs/image"
+        },
+        "kdc": {
+          "$ref": "#/$defs/image"
+        },
+        "keycloak": {
+          "$ref": "#/$defs/image"
+        },
+        "openldap": {
+          "$ref": "#/$defs/image"
+        },
+        "ozone": {
+          "$ref": "#/$defs/image"
+        },
+        "postgres": {
+          "$ref": "#/$defs/image"
+        },
+        "ranger": {
+          "$ref": "#/$defs/image"
+        },
+        "spark": {
+          "$ref": "#/$defs/image"
+        },
+        "tez": {
+          "$ref": "#/$defs/image"
+        },
+        "trino": {
+          "$ref": "#/$defs/image"
+        },
+        "zookeeper": {
+          "$ref": "#/$defs/image"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "tag"
+      ]
+    }
+  }
+}

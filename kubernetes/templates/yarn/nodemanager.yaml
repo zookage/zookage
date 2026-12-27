@@ -1,0 +1,132 @@
+{{- /*
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/ -}}
+{{- if .Values.services.yarn.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: yarn-nodemanager
+  labels:
+    {{- include "zookage.labels" (list "yarn" "nodemanager" "backend") | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "zookage.labels" (list "yarn" "nodemanager" "backend") | nindent 6 }}
+  serviceName: yarn-nodemanager
+  podManagementPolicy: Parallel
+  replicas: 3
+  template:
+    metadata:
+      labels:
+        {{- include "zookage.labels" (list "yarn" "nodemanager" "backend") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "zookage.checksum" (list $
+          "hadoop-env"
+          "hadoop-secret"
+          "hadoop-yarn-conf"
+          "hdfs-conf"
+          "java-env"
+          "kerberos-conf"
+          "yarn-conf"
+          "yarn-container-executor-conf"
+          "yarn-secret") }}
+    spec:
+      initContainers:
+      - name: wait-for-resourcemanager
+        image: {{ include "zookage.image" (list $ "util") }}
+        args:
+        - wait-for-rollout
+        - statefulset/yarn-resourcemanager
+      containers:
+      - name: nodemanager
+        image: {{ include "zookage.image" (list $ "hadoop") }}
+        command:
+        - $(HADOOP_HOME)/bin/yarn
+        args:
+        - nodemanager
+        envFrom:
+        - configMapRef:
+            name: hadoop-env
+        - configMapRef:
+            name: java-env
+        env:
+        - name: HADOOP_CLASSPATH
+          value: "/opt/tez/share/tez-aux-services.jar"
+        readinessProbe:
+          tcpSocket:
+            port: 8041
+        securityContext:
+          runAsUser: 1012
+          runAsGroup: 1010
+        volumeMounts:
+        - name: hadoop-conf
+          mountPath: /etc/hadoop/conf
+        - name: hadoop-secret
+          mountPath: /run/secrets/zookage/hadoop
+        - name: yarn-container-executor-conf
+          mountPath: /opt/hadoop/etc/hadoop/container-executor.cfg
+          subPath: container-executor.cfg
+        - name: kerberos-conf
+          mountPath: /etc/krb5.conf
+          subPath: krb5.conf
+        - name: yarn-secret
+          mountPath: /run/secrets/zookage/yarn
+        - name: mnt
+          mountPath: /mnt
+        - name: tez-src
+          mountPath: /opt/tez
+          subPath: opt/tez
+      terminationGracePeriodSeconds: 5
+      volumes:
+      - name: hadoop-conf
+        projected:
+          sources:
+          - configMap:
+              name: hadoop-yarn-conf
+          - configMap:
+              name: hdfs-conf
+          - configMap:
+              name: yarn-conf
+      - name: hadoop-secret
+        secret:
+          secretName: hadoop-secret
+      - name: yarn-container-executor-conf
+        configMap:
+          name: yarn-container-executor-conf
+          defaultMode: 0400
+      - name: kerberos-conf
+        configMap:
+          name: kerberos-conf
+      - name: yarn-secret
+        secret:
+          secretName: yarn-secret
+          defaultMode: 0444
+      - name: mnt
+        emptyDir: {}
+      - name: tez-src
+        image:
+          reference: {{ include "zookage.image" (list $ "tez") }}
+          pullPolicy: IfNotPresent
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: yarn-nodemanager
+  labels:
+    {{- include "zookage.labels" (list "yarn" "nodemanager" "backend") | nindent 4 }}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    {{- include "zookage.labels" (list "yarn" "nodemanager" "backend") | nindent 4 }}
+{{- end }}

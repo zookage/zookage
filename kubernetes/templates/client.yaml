@@ -1,0 +1,272 @@
+{{- /*
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/ -}}
+{{- if .Values.services.client.enabled }}
+{{- /* Tools are selected independently from the services that run in the cluster. */ -}}
+{{- $tools := .Values.services.client.tools }}
+{{- $configs := list
+  "aws-secret-env"
+  "client-secret"
+  "hadoop-conf"
+  "hadoop-env"
+  "hadoop-secret"
+  "hbase-env"
+  "hdfs-conf"
+  "hive-env"
+  "kerberos-conf"
+  "mapreduce-conf"
+  "ozone-env"
+  "shared-conf"
+  "spark-env"
+  "spark-secret-env"
+  "tez-env"
+  "trino-env"
+  "yarn-conf"
+  "zookeeper-env" }}
+{{- if $tools.hbase }}{{ $configs = append $configs "hbase-conf" }}{{ end }}
+{{- if or $tools.hive $tools.spark }}{{ $configs = append $configs "hive-conf" }}{{ end }}
+{{- if $tools.ozone }}{{ $configs = append $configs "ozone-conf" }}{{ end }}
+{{- if $tools.spark }}{{ $configs = append $configs "spark-conf" }}{{ end }}
+{{- if $tools.tez }}{{ $configs = append $configs "tez-conf" }}{{ end }}
+{{- if $tools.trino }}{{ $configs = append $configs "trino-conf" }}{{ end }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: client-node
+  labels:
+    {{- include "zookage.labels" (list "client" "node" "client") | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "zookage.labels" (list "client" "node" "client") | nindent 6 }}
+  serviceName: client-node
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        {{- include "zookage.labels" (list "client" "node" "client") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "zookage.checksum" (concat (list $) $configs) }}
+    spec:
+      containers:
+      - name: sleep
+        image: {{ include "zookage.image" (list $ "util") }}
+        args:
+        - sleep
+        - inf
+        envFrom:
+        - configMapRef:
+            name: hadoop-env
+        - configMapRef:
+            name: hbase-env
+        - configMapRef:
+            name: hive-env
+        - configMapRef:
+            name: ozone-env
+        - configMapRef:
+            name: spark-env
+        - configMapRef:
+            name: tez-env
+        - configMapRef:
+            name: trino-env
+        - configMapRef:
+            name: zookeeper-env
+        - secretRef:
+            name: aws-secret-env
+        - secretRef:
+            name: spark-secret-env
+        env:
+        - name: PATH
+          value: $(TRINO_HOME)/trino-cli/bin:$(HBASE_HOME)/bin:$(HIVE_HOME)/bin:$(OZONE_HOME)/bin:$(SPARK_HOME)/bin:$(HADOOP_HOME)/bin:/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+        {{- if $tools.tez }}
+        - name: HADOOP_CLASSPATH
+          value: $(TEZ_CONF_DIR):$(TEZ_JARS)/*:$(TEZ_JARS)/lib/*
+        {{- end }}
+        volumeMounts:
+        - name: kerberos-conf
+          mountPath: /etc/krb5.conf
+          subPath: krb5.conf
+        - name: client-secret
+          mountPath: /run/secrets/zookage/client
+        - name: hadoop-conf
+          mountPath: /etc/hadoop/conf
+        - name: shared-conf
+          mountPath: /etc/zookage/shared
+        - name: hadoop-secret
+          mountPath: /run/secrets/zookage/hadoop
+        - name: hadoop-src
+          mountPath: /opt/hadoop
+          subPath: opt/hadoop
+        {{- if $tools.hbase }}
+        - name: hbase-conf
+          mountPath: /etc/hbase/conf
+        - name: hbase-src
+          mountPath: /opt/hbase
+          subPath: opt/hbase-client
+        {{- end }}
+        {{- /* Spark SQL needs the Hive metastore connection and authentication settings. */}}
+        {{- if or $tools.hive $tools.spark }}
+        - name: hive-conf
+          mountPath: /etc/hive/conf
+        {{- end }}
+        {{- if $tools.hive }}
+        - name: hive-src
+          mountPath: /opt/hive
+          subPath: opt/hive
+        {{- end }}
+        {{- if $tools.ozone }}
+        - name: ozone-conf
+          mountPath: /etc/ozone/conf
+        - name: ozone-src
+          mountPath: /opt/ozone
+          subPath: opt/ozone
+        {{- end }}
+        {{- if $tools.spark }}
+        - name: spark-conf
+          mountPath: /etc/spark/conf
+        - name: spark-src
+          mountPath: /opt/spark
+          subPath: opt/spark
+        {{- end }}
+        {{- if $tools.tez }}
+        - name: tez-conf
+          mountPath: /etc/tez/conf
+        - name: tez-src
+          mountPath: /opt/tez
+          subPath: opt/tez
+        {{- end }}
+        {{- if $tools.trino }}
+        - name: trino-conf
+          mountPath: /etc/trino/conf/cli.properties
+          subPath: cli.properties
+        - name: trino-src
+          mountPath: /opt/trino
+          subPath: opt/trino
+        {{- end }}
+        {{- if $tools.zookeeper }}
+        - name: zookeeper-src
+          mountPath: /opt/zookeeper
+          subPath: opt/zookeeper
+        {{- end }}
+        workingDir: /home/zookage
+      terminationGracePeriodSeconds: 0
+      volumes:
+      - name: shared-conf
+        configMap:
+          name: shared-conf
+      - name: kerberos-conf
+        configMap:
+          name: kerberos-conf
+      - name: client-secret
+        secret:
+          secretName: client-secret
+      - name: hadoop-conf
+        projected:
+          sources:
+          - configMap:
+              name: hadoop-conf
+          - configMap:
+              name: hdfs-conf
+          - configMap:
+              name: mapreduce-conf
+          - configMap:
+              name: yarn-conf
+      - name: hadoop-secret
+        secret:
+          secretName: hadoop-secret
+      - name: hadoop-src
+        image:
+          reference: {{ include "zookage.image" (list $ "hadoop") }}
+          pullPolicy: IfNotPresent
+      {{- if $tools.hbase }}
+      - name: hbase-conf
+        configMap:
+          name: hbase-conf
+      - name: hbase-src
+        image:
+          reference: {{ include "zookage.image" (list $ "hbase") }}
+          pullPolicy: IfNotPresent
+      {{- end }}
+      {{- if or $tools.hive $tools.spark }}
+      - name: hive-conf
+        configMap:
+          name: hive-conf
+      {{- end }}
+      {{- if $tools.hive }}
+      - name: hive-src
+        image:
+          reference: {{ include "zookage.image" (list $ "hive") }}
+          pullPolicy: IfNotPresent
+      {{- end }}
+      {{- if $tools.ozone }}
+      - name: ozone-conf
+        projected:
+          sources:
+          - configMap:
+              name: ozone-conf
+          - configMap:
+              name: hadoop-conf
+              items:
+              - key: core-site.xml
+                path: core-site.xml
+      - name: ozone-src
+        image:
+          reference: {{ include "zookage.image" (list $ "ozone") }}
+          pullPolicy: IfNotPresent
+      {{- end }}
+      {{- if $tools.spark }}
+      - name: spark-conf
+        configMap:
+          name: spark-conf
+      - name: spark-src
+        image:
+          reference: {{ include "zookage.image" (list $ "spark") }}
+          pullPolicy: IfNotPresent
+      {{- end }}
+      {{- if $tools.tez }}
+      - name: tez-conf
+        configMap:
+          name: tez-conf
+      - name: tez-src
+        image:
+          reference: {{ include "zookage.image" (list $ "tez") }}
+          pullPolicy: IfNotPresent
+      {{- end }}
+      {{- if $tools.trino }}
+      - name: trino-conf
+        configMap:
+          name: trino-conf
+      - name: trino-src
+        image:
+          reference: {{ include "zookage.image" (list $ "trino") }}
+          pullPolicy: IfNotPresent
+      {{- end }}
+      {{- if $tools.zookeeper }}
+      - name: zookeeper-src
+        image:
+          reference: {{ include "zookage.image" (list $ "zookeeper") }}
+          pullPolicy: IfNotPresent
+      {{- end }}
+---
+# Make the IP address of a client-node resolvable from a Spark job
+apiVersion: v1
+kind: Service
+metadata:
+  name: client-node
+  labels:
+    {{- include "zookage.labels" (list "client" "node" "client") | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "zookage.labels" (list "client" "node" "client") | nindent 4 }}
+{{- end }}
