@@ -30,3 +30,43 @@ tier: {{ . }}
 {{- $image := index (index . 0).Values.images (index . 1) -}}
 {{ $image.repository }}:{{ $image.tag }}
 {{- end }}
+
+{{- /* Init containers shared by several services. The argument is $. */ -}}
+{{- define "zookage.waitForDns" -}}
+- name: wait-for-dns
+  image: {{ include "zookage.image" (list $ "util") }}
+  args:
+  - wait-for-dns
+{{- end }}
+
+{{- define "zookage.waitForKdc" -}}
+- name: wait-for-kdc
+  image: {{ include "zookage.image" (list $ "util") }}
+  args:
+  - wait-for-rollout
+  - deployment/kerberos-kdc
+{{- end }}
+
+{{- define "zookage.waitForKeycloak" -}}
+- name: wait-for-keycloak
+  image: {{ include "zookage.image" (list $ "util") }}
+  args:
+  - wait-for-rollout
+  - deployment/keycloak-server
+{{- end }}
+
+{{- define "zookage.waitForRanger" -}}
+- name: wait-for-ranger-setup
+  image: {{ include "zookage.image" (list $ "util") }}
+  args:
+  - wait-for-job
+  - ranger-policies
+{{- end }}
+
+{{- define "zookage.waitForZookeeper" -}}
+- name: wait-for-zookeeper
+  image: {{ include "zookage.image" (list $ "util") }}
+  args:
+  - wait-for-rollout
+  - statefulset/zookeeper-server
+{{- end }}

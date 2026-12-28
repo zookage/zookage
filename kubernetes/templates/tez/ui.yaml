@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.tez.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.tez }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -33,9 +34,20 @@ spec:
           "tez-secret"
           "tez-ui-conf") }}
     spec:
+      {{- if $z.auth.hadoop }}
+      initContainers:
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
       containers:
       - name: tez-ui
         image: tomcat:11-jdk25-temurin-resolute
+        {{- if $z.auth.hadoop }}
+        env:
+        - name: CATALINA_OPTS
+          value: >-
+            -Djava.security.auth.login.config=/usr/local/tomcat/conf/Catalina/localhost/auth/jaas.conf
+            -Djava.security.krb5.conf=/etc/krb5.conf
+        {{- end }}
         readinessProbe:
           tcpSocket:
             port: 8080
@@ -66,6 +78,12 @@ spec:
           items:
           - key: tez-ui.xml
             path: tez-ui.xml
+          {{- if $z.auth.hadoop }}
+          - key: jaas.conf
+            path: auth/jaas.conf
+          - key: web.xml
+            path: auth/web.xml
+          {{- end }}
       - name: kerberos-conf
         configMap:
           name: kerberos-conf

@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.ranger.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.ranger }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -25,6 +26,9 @@ spec:
         {{- include "zookage.labels" (list "ranger" "services" "job") | nindent 8 }}
     spec:
       initContainers:
+      {{- if $z.auth.hadoop }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-admin
         image: {{ include "zookage.image" (list $ "util") }}
         args:
@@ -38,6 +42,47 @@ spec:
         args:
         - -c
         - |
+          {{- if $z.auth.hadoop }}
+          set -euo pipefail
+          kinit -kt /run/secrets/zookage/ranger/ranger.keytab admin/ranger-admin@ZOOKAGE.LOCAL
+
+          ranger_curl() {
+            curl --fail --negotiate -u : "$@"
+          }
+
+          # Service creation also creates users; wait for LDAP sync to avoid duplicate inserts.
+          for user in hbase hdfs hive mapred ozone spark tez trino yarn zookage; do
+            until ranger_curl \
+              "http://ranger-admin:6080/service/public/v2/api/roles/user/${user}"; do
+              sleep 1
+            done
+          done
+
+          for conf in /etc/ranger/conf/ranger-service-*.json; do
+            echo "Applying $conf"
+            ranger_curl \
+             -X POST \
+             -H "Content-Type: application/json" \
+             -d @"$conf" \
+             "http://ranger-admin:6080/service/public/v2/api/service"
+          done
+
+          for conf in /etc/ranger/conf/ranger-role-*.json; do
+            echo "Applying $conf"
+            ranger_curl \
+             -X POST \
+             -H "Content-Type: application/json" \
+             -d @"$conf" \
+             "http://ranger-admin:6080/service/public/v2/api/roles"
+          done
+
+          echo "Applying policies"
+          ranger_curl \
+           -X POST \
+           -H "Content-Type: multipart/form-data" \
+           -F "file=@/etc/ranger/conf/ranger-policies.json" \
+           "http://ranger-admin:6080/service/plugins/policies/importPoliciesFromFile?isOverride=true"
+          {{- else }}
           set -euo pipefail
 
           post_json() {
@@ -95,6 +140,7 @@ spec:
            -H "Content-Type: multipart/form-data" \
            -F "file=@/etc/ranger/conf/ranger-policies.json" \
            "http://ranger-admin:6080/service/plugins/policies/importPoliciesFromFile?isOverride=true"
+          {{- end }}
         volumeMounts:
         - name: kerberos-conf
           mountPath: /etc/krb5.conf

@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.yarn.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.yarn }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -24,7 +25,7 @@ spec:
       {{- include "zookage.labels" (list "yarn" "resourcemanager" "backend") | nindent 6 }}
   serviceName: yarn-resourcemanager
   podManagementPolicy: Parallel
-  replicas: 1
+  replicas: {{ $z.ha.yarn | ternary 2 1 }}
   template:
     metadata:
       labels:
@@ -41,6 +42,15 @@ spec:
           "yarn-secret") }}
     spec:
       initContainers:
+      {{- if $z.ranger.yarn }}
+      {{- include "zookage.waitForRanger" $ | nindent 6 }}
+      {{- end }}
+      {{- if $z.auth.hadoop }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
+      {{- if $z.ha.yarn }}
+      {{- include "zookage.waitForZookeeper" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-dns
         image: {{ include "zookage.image" (list $ "util") }}
         args:
@@ -57,6 +67,11 @@ spec:
             name: hadoop-env
         - configMapRef:
             name: java-env
+        {{- if $z.ranger.yarn }}
+        env:
+        - name: HADOOP_CLASSPATH
+          value: /opt/ranger/ranger-yarn-plugin/lib/*
+        {{- end }}
         readinessProbe:
           tcpSocket:
             port: 8033
@@ -64,6 +79,11 @@ spec:
           runAsUser: 1012
           runAsGroup: 1010
         volumeMounts:
+        {{- if $z.ranger.yarn }}
+        - name: ranger-src
+          mountPath: /opt/ranger
+          subPath: opt/ranger
+        {{- end }}
         - name: hadoop-conf
           mountPath: /etc/hadoop/conf
         - name: hadoop-secret
@@ -77,6 +97,12 @@ spec:
           mountPath: /mnt
       terminationGracePeriodSeconds: 5
       volumes:
+      {{- if $z.ranger.yarn }}
+      - name: ranger-src
+        image:
+          reference: {{ include "zookage.image" (list $ "ranger") }}
+          pullPolicy: IfNotPresent
+      {{- end }}
       - name: hadoop-conf
         projected:
           sources:

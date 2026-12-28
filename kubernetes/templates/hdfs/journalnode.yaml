@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.hdfs.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.hdfs }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -24,7 +25,7 @@ spec:
       {{- include "zookage.labels" (list "hdfs" "journalnode" "backend") | nindent 6 }}
   serviceName: hdfs-journalnode
   podManagementPolicy: Parallel
-  replicas: 0
+  replicas: {{ $z.ha.hdfs | ternary 3 0 }}
   template:
     metadata:
       labels:
@@ -39,6 +40,10 @@ spec:
           "kerberos-conf"
           "shared-conf") }}
     spec:
+      {{- if $z.auth.hadoop }}
+      initContainers:
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
       containers:
       - name: journalnode
         image: {{ include "zookage.image" (list $ "hadoop") }}

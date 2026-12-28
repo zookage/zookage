@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.hbase.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.hbase }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -41,6 +42,15 @@ spec:
           "kerberos-conf") }}
     spec:
       initContainers:
+      {{- if $z.ranger.hbase }}
+      {{- include "zookage.waitForRanger" $ | nindent 6 }}
+      {{- end }}
+      {{- if $z.auth.hbase }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
+      {{- if $z.auth.hbase }}
+      {{- include "zookage.waitForDns" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-zookeeper
         image: {{ include "zookage.image" (list $ "util") }}
         args:
@@ -66,11 +76,21 @@ spec:
             name: hbase-env
         env:
         - name: HBASE_CLASSPATH
+          {{- if $z.ranger.hbase }}
+          {{- /* Keep Ranger and Jersey providers in the same class loader. */}}
+          value: $(HADOOP_CONF_DIR):/opt/ranger/ranger-hbase-plugin/lib/ranger-hbase-plugin-impl/*:/opt/ranger/ranger-hbase-plugin/lib/*
+          {{- else }}
           value: $(HADOOP_CONF_DIR)
+          {{- end }}
         readinessProbe:
           tcpSocket:
             port: 16000
         volumeMounts:
+        {{- if $z.ranger.hbase }}
+        - name: ranger-src
+          mountPath: /opt/ranger
+          subPath: opt/ranger
+        {{- end }}
         - name: kerberos-conf
           mountPath: /etc/krb5.conf
           subPath: krb5.conf
@@ -89,6 +109,12 @@ spec:
           subPath: opt/hadoop
       terminationGracePeriodSeconds: 5
       volumes:
+      {{- if $z.ranger.hbase }}
+      - name: ranger-src
+        image:
+          reference: {{ include "zookage.image" (list $ "ranger") }}
+          pullPolicy: IfNotPresent
+      {{- end }}
       - name: kerberos-conf
         configMap:
           name: kerberos-conf

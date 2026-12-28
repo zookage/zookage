@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.spark.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.spark }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -41,6 +42,9 @@ spec:
           "spark-secret-env") }}
     spec:
       initContainers:
+      {{- if $z.auth.hadoop }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-history-dir
         image: {{ include "zookage.image" (list $ "util") }}
         args:

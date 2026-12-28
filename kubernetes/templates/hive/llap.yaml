@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.hive.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.hive }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -24,7 +25,7 @@ spec:
       {{- include "zookage.labels" (list "hive" "llap" "backend") | nindent 6 }}
   serviceName: hive-llap
   podManagementPolicy: Parallel
-  replicas: 0
+  replicas: {{ $z.llap | ternary 2 0 }}
   template:
     metadata:
       labels:
@@ -46,6 +47,12 @@ spec:
           "yarn-conf") }}
     spec:
       initContainers:
+      {{- if $z.auth.hadoop }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
+      {{- if and $z.auth.hadoop $z.enabled.zookeeper }}
+      {{- include "zookage.waitForZookeeper" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-metastore
         image: {{ include "zookage.image" (list $ "util") }}
         args:

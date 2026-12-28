@@ -124,12 +124,12 @@ spark-secret-env:
   SPARK_JWS_SECRET_KEY: sb3XQK_dKB-L2Q-Ms0RDSCWpoM-Jdgbx9cUA46K-2js
 {{- end }}
 
-{{- /* Content of a file with its templates evaluated: (list $ path). */ -}}
+{{- /* Content of a file with its templates evaluated: (list $ path values). */ -}}
 {{- define "zookage.renderFile" -}}
 {{- $root := index . 0 -}}
 {{- $content := $root.Files.Get (index . 1) -}}
 {{- if contains "{{" $content -}}
-{{- tpl $content (dict "Values" dict "Template" $root.Template) -}}
+{{- tpl $content (dict "Values" (index . 2) "Template" $root.Template) -}}
 {{- else -}}
 {{- $content -}}
 {{- end -}}
@@ -144,13 +144,14 @@ spark-secret-env:
 {{- $secretFiles := include "zookage.secretFiles" $root | fromYaml -}}
 {{- $secretEnv := include "zookage.secretEnv" $root | fromYaml -}}
 {{- if hasKey $configFiles $name -}}
+{{- $values := include "zookage.configValues" (list $root $name) | fromYaml -}}
 {{- $data := dict -}}
 {{- $binaryData := dict -}}
 {{- range $path, $_ := $root.Files.Glob (printf "base/common/config/%s" (index $configFiles $name)) -}}
 {{- if has (base $path) (list ".k5.ZOOKAGE.LOCAL" "zookage-truststore.jks") -}}
 {{- $_ := set $binaryData (base $path) ($root.Files.Get $path | b64enc) -}}
 {{- else -}}
-{{- $_ := set $data (base $path) (include "zookage.renderFile" (list $root $path)) -}}
+{{- $_ := set $data (base $path) (include "zookage.renderFile" (list $root $path $values)) -}}
 {{- end -}}
 {{- end -}}
 {{- if not (or $data $binaryData) }}{{ fail (printf "no files found for ConfigMap %s" $name) }}{{ end -}}

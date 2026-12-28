@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.yarn.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.yarn }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -30,7 +31,7 @@ spec:
       labels:
         {{- include "zookage.labels" (list "yarn" "nodemanager" "backend") | nindent 8 }}
       annotations:
-        checksum/config: {{ include "zookage.checksum" (list $
+        checksum/config: {{ include "zookage.checksum" (concat (list $
           "hadoop-env"
           "hadoop-secret"
           "hadoop-yarn-conf"
@@ -39,9 +40,31 @@ spec:
           "kerberos-conf"
           "yarn-conf"
           "yarn-container-executor-conf"
-          "yarn-secret") }}
+          "yarn-secret")
+          (ternary (list "sssd-conf") list $z.auth.hadoop)
+          (ternary (list "hive-secret") list (and $z.auth.hadoop $z.llap))) }}
     spec:
       initContainers:
+      {{- if $z.auth.hadoop }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
+      {{- if $z.auth.hadoop }}
+      - name: initialize-sssd
+        image: {{ include "zookage.image" (list $ "hadoop") }}
+        command:
+        - /bin/bash
+        - -euc
+        args:
+        - |
+          install -d -o 0 -g 0 -m 0755 /var/lib/sss/pipes
+          install -d -o 0 -g 0 -m 0700 /var/lib/sss/pipes/private
+        securityContext:
+          runAsUser: 0
+          runAsGroup: 0
+        volumeMounts:
+        - name: sssd-pipes
+          mountPath: /var/lib/sss/pipes
+      {{- end }}
       - name: wait-for-resourcemanager
         image: {{ include "zookage.image" (list $ "util") }}
         args:
@@ -50,25 +73,55 @@ spec:
       containers:
       - name: nodemanager
         image: {{ include "zookage.image" (list $ "hadoop") }}
+        {{- if $z.auth.hadoop }}
+        command:
+        - /bin/bash
+        - -c
+        args:
+        - |
+          until getent passwd zookage > /dev/null; do
+            sleep 1
+          done
+          exec "${HADOOP_HOME}/bin/yarn" nodemanager
+        {{- else }}
         command:
         - $(HADOOP_HOME)/bin/yarn
         args:
         - nodemanager
+        {{- end }}
         envFrom:
         - configMapRef:
             name: hadoop-env
         - configMapRef:
             name: java-env
         env:
+        {{- if $z.auth.hadoop }}
+        - name: JAVA_TOOL_OPTIONS
+          value: --add-opens=java.base/java.lang=ALL-UNNAMED
+        - name: YARN_NODEMANAGER_OPTS
+          value: -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
+        {{- end }}
         - name: HADOOP_CLASSPATH
           value: "/opt/tez/share/tez-aux-services.jar"
         readinessProbe:
           tcpSocket:
             port: 8041
         securityContext:
+          {{- if $z.auth.hadoop }}
+          allowPrivilegeEscalation: true
+          {{- end }}
           runAsUser: 1012
           runAsGroup: 1010
         volumeMounts:
+        {{- if $z.auth.hadoop }}
+        - name: sssd-pipes
+          mountPath: /var/lib/sss/pipes
+          readOnly: true
+        {{- end }}
+        {{- if and $z.auth.hadoop $z.llap }}
+        - name: hive-secret
+          mountPath: /run/secrets/zookage/hive
+        {{- end }}
         - name: hadoop-conf
           mountPath: /etc/hadoop/conf
         - name: hadoop-secret
@@ -86,8 +139,50 @@ spec:
         - name: tez-src
           mountPath: /opt/tez
           subPath: opt/tez
+      {{- if $z.auth.hadoop }}
+      - name: sssd
+        image: {{ include "zookage.image" (list $ "hadoop") }}
+        command:
+        - /usr/sbin/sssd
+        args:
+        - --interactive
+        - --logger=stderr
+        readinessProbe:
+          exec:
+            command:
+            - getent
+            - passwd
+            - zookage
+        securityContext:
+          runAsUser: 0
+          runAsGroup: 0
+        volumeMounts:
+        - name: sssd-conf
+          mountPath: /etc/sssd/sssd.conf
+          subPath: sssd.conf
+        - name: sssd-run
+          mountPath: /run/sssd
+        - name: sssd-pipes
+          mountPath: /var/lib/sss/pipes
+      {{- end }}
       terminationGracePeriodSeconds: 5
       volumes:
+      {{- if $z.auth.hadoop }}
+      - name: sssd-conf
+        configMap:
+          name: sssd-conf
+          defaultMode: 0600
+      - name: sssd-run
+        emptyDir: {}
+      - name: sssd-pipes
+        emptyDir: {}
+      {{- end }}
+      {{- if and $z.auth.hadoop $z.llap }}
+      - name: hive-secret
+        secret:
+          secretName: hive-secret
+          defaultMode: 0444
+      {{- end }}
       - name: hadoop-conf
         projected:
           sources:

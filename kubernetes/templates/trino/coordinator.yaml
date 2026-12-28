@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.trino.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.trino }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -30,7 +31,7 @@ spec:
       labels:
         {{- include "zookage.labels" (list "trino" "coordinator" "backend") | nindent 8 }}
       annotations:
-        checksum/config: {{ include "zookage.checksum" (list $
+        checksum/config: {{ include "zookage.checksum" (concat (list $
           "aws-secret-env"
           "hadoop-conf"
           "hadoop-env"
@@ -41,9 +42,16 @@ spec:
           "trino-conf"
           "trino-env"
           "trino-kerberos-secret"
-          "trino-secret-env") }}
+          "trino-secret-env")
+          (ternary (list "trino-secret") list $z.auth.trino)) }}
     spec:
       initContainers:
+      {{- if $z.ranger.trino }}
+      {{- include "zookage.waitForRanger" $ | nindent 6 }}
+      {{- end }}
+      {{- if or $z.auth.hadoop $z.auth.trino }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-dns
         image: {{ include "zookage.image" (list $ "util") }}
         args:
@@ -75,6 +83,10 @@ spec:
             fieldRef:
               fieldPath: metadata.name
         volumeMounts:
+        {{- if $z.auth.trino }}
+        - name: trino-secret
+          mountPath: /run/secrets/zookage/trino
+        {{- end }}
         - name: kerberos-conf
           mountPath: /etc/krb5.conf
           subPath: krb5.conf
@@ -90,6 +102,11 @@ spec:
           mountPath: /mnt
       terminationGracePeriodSeconds: 5
       volumes:
+      {{- if $z.auth.trino }}
+      - name: trino-secret
+        secret:
+          secretName: trino-secret
+      {{- end }}
       - name: kerberos-conf
         configMap:
           name: kerberos-conf
@@ -125,6 +142,10 @@ spec:
     {{- include "zookage.labels" (list "trino" "coordinator" "backend") | nindent 4 }}
   publishNotReadyAddresses: true
   ports:
+  {{- if $z.auth.trino }}
+  - name: https
+    port: 8443
+  {{- end }}
   - name: http
     port: 8090
 {{- end }}

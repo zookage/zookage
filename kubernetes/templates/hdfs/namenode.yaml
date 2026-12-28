@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.hdfs.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.hdfs }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -23,7 +24,7 @@ spec:
     matchLabels:
       {{- include "zookage.labels" (list "hdfs" "namenode" "backend") | nindent 6 }}
   serviceName: hdfs-namenode
-  replicas: 1
+  replicas: {{ $z.ha.hdfs | ternary 2 1 }}
   template:
     metadata:
       labels:
@@ -40,10 +41,67 @@ spec:
           "shared-conf") }}
     spec:
       initContainers:
+      {{- if $z.ranger.hdfs }}
+      {{- include "zookage.waitForRanger" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-dependencies
         image: {{ include "zookage.image" (list $ "util") }}
         args:
+        {{- if $z.auth.hadoop }}
+        - /bin/bash
+        - -ec
+        - |
+          docker-entrypoint.sh wait-for-rollout deployment/kerberos-kdc
+          docker-entrypoint.sh wait-for-dns
+        {{- else }}
         - wait-for-dns
+        {{- end }}
+      {{- if $z.ha.hdfs }}
+      - name: wait-for-zookeeper
+        image: {{ include "zookage.image" (list $ "util") }}
+        args:
+        - wait-for-rollout
+        - statefulset/zookeeper-server
+      - name: format-zookeeper
+        image: {{ include "zookage.image" (list $ "hadoop") }}
+        command:
+        - /bin/bash
+        args:
+        - -c
+        - |
+          index=${POD_NAME##*-}
+          if [[ "$index" -eq 0 ]]; then
+            "${HADOOP_HOME}/bin/hdfs" zkfc -formatZK
+          fi
+        envFrom:
+        - configMapRef:
+            name: hadoop-env
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        securityContext:
+          runAsUser: 1011
+          runAsGroup: 1010
+        volumeMounts:
+        - name: hadoop-conf
+          mountPath: /etc/hadoop/conf
+        - name: kerberos-conf
+          mountPath: /etc/krb5.conf
+          subPath: krb5.conf
+        - name: hadoop-secret
+          mountPath: /run/secrets/zookage/hadoop
+        - name: hdfs-secret
+          mountPath: /run/secrets/zookage/hdfs
+        - name: mnt
+          mountPath: /mnt
+      - name: wait-for-journalnode
+        image: {{ include "zookage.image" (list $ "util") }}
+        args:
+        - wait-for-rollout
+        - statefulset/hdfs-journalnode
+      {{- end }}
       - name: format
         image: {{ include "zookage.image" (list $ "hadoop") }}
         command:
@@ -63,6 +121,10 @@ spec:
         - configMapRef:
             name: java-env
         env:
+        {{- if $z.ranger.hdfs }}
+        - name: HADOOP_CLASSPATH
+          value: /opt/ranger/ranger-hdfs-plugin/lib/*
+        {{- end }}
         - name: POD_NAME
           valueFrom:
             fieldRef:
@@ -73,6 +135,11 @@ spec:
         volumeMounts:
         - name: hadoop-conf
           mountPath: /etc/hadoop/conf
+        {{- if $z.ranger.hdfs }}
+        - name: ranger-src
+          mountPath: /opt/ranger
+          subPath: opt/ranger
+        {{- end }}
         - name: shared-conf
           mountPath: /etc/zookage/shared
         - name: hadoop-secret
@@ -90,6 +157,32 @@ spec:
         - wait-for-rollout
         - deployment/openldap-server
       containers:
+      {{- if $z.ha.hdfs }}
+      - name: zkfc
+        image: {{ include "zookage.image" (list $ "hadoop") }}
+        command:
+        - $(HADOOP_HOME)/bin/hdfs
+        args:
+        - zkfc
+        envFrom:
+        - configMapRef:
+            name: hadoop-env
+        securityContext:
+          runAsUser: 1011
+          runAsGroup: 1010
+        volumeMounts:
+        - name: hadoop-conf
+          mountPath: /etc/hadoop/conf
+        - name: kerberos-conf
+          mountPath: /etc/krb5.conf
+          subPath: krb5.conf
+        - name: hadoop-secret
+          mountPath: /run/secrets/zookage/hadoop
+        - name: hdfs-secret
+          mountPath: /run/secrets/zookage/hdfs
+        - name: mnt
+          mountPath: /mnt
+      {{- end }}
       - name: namenode
         image: {{ include "zookage.image" (list $ "hadoop") }}
         command:
@@ -100,6 +193,10 @@ spec:
         - configMapRef:
             name: hadoop-env
         env:
+        {{- if $z.ranger.hdfs }}
+        - name: HADOOP_CLASSPATH
+          value: /opt/ranger/ranger-hdfs-plugin/lib/*
+        {{- end }}
         - name: HDFS_NAMENODE_OPTS
           value: --add-opens=java.base/java.lang=ALL-UNNAMED
         readinessProbe:
@@ -111,6 +208,11 @@ spec:
         volumeMounts:
         - name: hadoop-conf
           mountPath: /etc/hadoop/conf
+        {{- if $z.ranger.hdfs }}
+        - name: ranger-src
+          mountPath: /opt/ranger
+          subPath: opt/ranger
+        {{- end }}
         - name: shared-conf
           mountPath: /etc/zookage/shared
         - name: hadoop-secret
@@ -124,6 +226,12 @@ spec:
           mountPath: /mnt
       terminationGracePeriodSeconds: 5
       volumes:
+      {{- if $z.ranger.hdfs }}
+      - name: ranger-src
+        image:
+          reference: {{ include "zookage.image" (list $ "ranger") }}
+          pullPolicy: IfNotPresent
+      {{- end }}
       - name: shared-conf
         configMap:
           name: shared-conf
@@ -159,6 +267,11 @@ spec:
     {{- include "zookage.labels" (list "hdfs" "namenode" "backend") | nindent 4 }}
   publishNotReadyAddresses: true
   ports:
+  {{- if $z.auth.hadoop }}
+  - name: https
+    port: 9871
+  {{- else }}
   - name: http
     port: 9870
+  {{- end }}
 {{- end }}

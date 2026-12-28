@@ -11,7 +11,10 @@
 # limitations under the License.
 
 
-# Services to run
+# Services to run. A service also runs when another one needs it: for example, hive starts yarn and hdfs.
+#   auth: clients must authenticate with Kerberos. Connections to Hadoop follow hadoop.auth.
+#   ranger: Ranger authorizes access.
+#   ha: run in high availability mode.
 services:
   client:
     enabled: true
@@ -26,28 +29,47 @@ services:
       zookeeper: false
   console:
     enabled: true
+  hadoop:
+    # Shared by hdfs, yarn, and mapreduce
+    auth: false
   hdfs:
     enabled: true
+    ha: false
+    ranger: false
   yarn:
     enabled: true
+    ha: false
+    ranger: false
   mapreduce:
     enabled: false
   tez:
     enabled: true
   hiveMetastore:
     enabled: true
+    ranger: false
   hive:
     enabled: true
+    auth: false
+    ranger: false
+    # Run queries on LLAP daemons
+    llap: false
   hbase:
     enabled: false
+    auth: false
+    ranger: false
   ozone:
     enabled: false
+    auth: false
+    ranger: false
   spark:
     enabled: false
   trino:
     enabled: false
+    auth: false
+    ranger: false
   zookeeper:
     enabled: false
+    auth: false
   kerberos:
     enabled: false
   keycloak:

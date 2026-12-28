@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.zookeeper.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.zookeeper }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -38,6 +39,9 @@ spec:
           "zookeeper-secret") }}
     spec:
       initContainers:
+      {{- if $z.auth.zookeeper }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-dns
         image: {{ include "zookage.image" (list $ "util") }}
         args:
@@ -76,6 +80,20 @@ spec:
             name: zookeeper-env
         - configMapRef:
             name: java-env
+        {{- if $z.auth.zookeeper }}
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: JMXDISABLE
+          value: "true"
+        - name: SERVER_JVMFLAGS
+          value: >-
+            --add-opens=java.base/java.lang=ALL-UNNAMED
+            -Djava.security.auth.login.config=/etc/zookeeper/conf/server-jaas.conf
+            -Dzookage.zookeeper.server.principal=zookeeper/$(POD_NAME).zookeeper-server.zookage.svc.cluster.local@ZOOKAGE.LOCAL
+        {{- end }}
         readinessProbe:
           tcpSocket:
             port: 2181

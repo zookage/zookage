@@ -50,37 +50,145 @@
           "$ref": "#/$defs/service"
         },
         "hdfs": {
-          "$ref": "#/$defs/service"
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "ha": {
+              "type": "boolean"
+            },
+            "ranger": {
+              "type": "boolean"
+            },
+            "auth": {
+              "type": "boolean"
+            }
+          }
         },
         "yarn": {
-          "$ref": "#/$defs/service"
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "ha": {
+              "type": "boolean"
+            },
+            "ranger": {
+              "type": "boolean"
+            },
+            "auth": {
+              "type": "boolean"
+            }
+          }
         },
         "mapreduce": {
-          "$ref": "#/$defs/service"
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "auth": {
+              "type": "boolean"
+            }
+          }
         },
         "tez": {
           "$ref": "#/$defs/service"
         },
         "hiveMetastore": {
-          "$ref": "#/$defs/service"
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "ranger": {
+              "type": "boolean"
+            }
+          }
         },
         "hive": {
-          "$ref": "#/$defs/service"
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "auth": {
+              "type": "boolean"
+            },
+            "ranger": {
+              "type": "boolean"
+            },
+            "llap": {
+              "type": "boolean"
+            }
+          }
         },
         "hbase": {
-          "$ref": "#/$defs/service"
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "auth": {
+              "type": "boolean"
+            },
+            "ranger": {
+              "type": "boolean"
+            }
+          }
         },
         "ozone": {
-          "$ref": "#/$defs/service"
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "auth": {
+              "type": "boolean"
+            },
+            "ranger": {
+              "type": "boolean"
+            }
+          }
         },
         "spark": {
           "$ref": "#/$defs/service"
         },
         "trino": {
-          "$ref": "#/$defs/service"
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "auth": {
+              "type": "boolean"
+            },
+            "ranger": {
+              "type": "boolean"
+            }
+          }
         },
         "zookeeper": {
-          "$ref": "#/$defs/service"
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "auth": {
+              "type": "boolean"
+            }
+          }
         },
         "kerberos": {
           "$ref": "#/$defs/service"
@@ -96,6 +204,15 @@
         },
         "ranger": {
           "$ref": "#/$defs/service"
+        },
+        "hadoop": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "auth": {
+              "type": "boolean"
+            }
+          }
         }
       }
     },

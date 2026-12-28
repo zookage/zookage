@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.hiveMetastore.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.hiveMetastore }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -44,6 +45,12 @@ spec:
           "tez-env") }}
     spec:
       initContainers:
+      {{- if $z.auth.hadoop }}
+      {{- include "zookage.waitForKeycloak" $ | nindent 6 }}
+      {{- end }}
+      {{- if $z.auth.hadoop }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-postgres
         image: {{ include "zookage.image" (list $ "util") }}
         args:
@@ -77,6 +84,13 @@ spec:
             name: hive-metastore-env
         - configMapRef:
             name: tez-env
+        {{- if $z.auth.hadoop }}
+        env:
+        - name: KRB5PRINCIPAL
+          value: hive/hive-metastore-server.zookage.svc.cluster.local@ZOOKAGE.LOCAL
+        - name: KRB5KEYTAB
+          value: /run/secrets/zookage/hive/hive.keytab
+        {{- end }}
         volumeMounts:
         - name: hadoop-conf
           mountPath: /etc/hadoop/conf
@@ -110,11 +124,29 @@ spec:
             name: hive-metastore-env
         - configMapRef:
             name: java-env
+        {{- if or $z.auth.hadoop $z.ranger.hiveMetastore }}
+        env:
+        {{- if $z.auth.hadoop }}
+        - name: KRB5PRINCIPAL
+          value: hive/hive-metastore-server.zookage.svc.cluster.local@ZOOKAGE.LOCAL
+        - name: KRB5KEYTAB
+          value: /run/secrets/zookage/hive/hive.keytab
+        {{- end }}
+        {{- if $z.ranger.hiveMetastore }}
+        - name: METASTORE_CLASSPATH
+          value: $(METASTORE_CONF_DIR):/opt/ranger/ranger-hive-plugin/lib/*
+        {{- end }}
+        {{- end }}
         readinessProbe:
           # A bare connection to the SASL Thrift port is logged as an error.
           tcpSocket:
             port: 9001
         volumeMounts:
+        {{- if $z.ranger.hiveMetastore }}
+        - name: ranger-src
+          mountPath: /opt/ranger
+          subPath: opt/ranger
+        {{- end }}
         - name: hadoop-conf
           mountPath: /etc/hadoop/conf
         - name: hadoop-secret
@@ -135,6 +167,12 @@ spec:
           subPath: opt/hadoop
       terminationGracePeriodSeconds: 5
       volumes:
+      {{- if $z.ranger.hiveMetastore }}
+      - name: ranger-src
+        image:
+          reference: {{ include "zookage.image" (list $ "ranger") }}
+          pullPolicy: IfNotPresent
+      {{- end }}
       - name: hadoop-conf
         projected:
           sources:

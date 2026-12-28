@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.trino.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.trino }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -42,6 +43,9 @@ spec:
           "trino-secret-env") }}
     spec:
       initContainers:
+      {{- if or $z.auth.hadoop $z.auth.trino }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-discovery-service
         image: {{ include "zookage.image" (list $ "util") }}
         args:

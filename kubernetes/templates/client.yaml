@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.client.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.client }}
 {{- /* Tools are selected independently from the services that run in the cluster. */ -}}
 {{- $tools := .Values.services.client.tools }}
 {{- $configs := list
@@ -58,6 +59,14 @@ spec:
       annotations:
         checksum/config: {{ include "zookage.checksum" (concat (list $) $configs) }}
     spec:
+      {{- if $z.auth.ozone }}
+      initContainers:
+      - name: wait-for-ozone-setup
+        image: {{ include "zookage.image" (list $ "util") }}
+        args:
+        - wait-for-job
+        - ozone-setup
+      {{- end }}
       containers:
       - name: sleep
         image: {{ include "zookage.image" (list $ "util") }}

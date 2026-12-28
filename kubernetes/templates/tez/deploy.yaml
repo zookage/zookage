@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.tez.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.tez }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -25,6 +26,9 @@ spec:
         {{- include "zookage.labels" (list "tez" "deploy" "job") | nindent 8 }}
     spec:
       initContainers:
+      {{- if $z.auth.hadoop }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-tez-dir
         image: {{ include "zookage.image" (list $ "util") }}
         args:
@@ -49,6 +53,12 @@ spec:
         - configMapRef:
             name: hadoop-env
         env:
+        {{- if $z.auth.hadoop }}
+        - name: KRB5PRINCIPAL
+          value: tez/tez-deploy@ZOOKAGE.LOCAL
+        - name: KRB5KEYTAB
+          value: /run/secrets/zookage/tez/tez.keytab
+        {{- end }}
         - name: HADOOP_USER_NAME
           value: tez
         volumeMounts:

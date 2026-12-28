@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.ozone.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.ozone }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -38,11 +39,17 @@ spec:
           "ozone-secret") }}
     spec:
       initContainers:
+      {{- if $z.ranger.ozone }}
+      {{- include "zookage.waitForRanger" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-scm
         image: {{ include "zookage.image" (list $ "util") }}
         args:
         - wait-for-rollout
         - statefulset/ozone-scm
+      {{- if $z.auth.ozone }}
+      {{- include "zookage.waitForDns" $ | nindent 6 }}
+      {{- end }}
       - name: om-init
         image: {{ include "zookage.image" (list $ "ozone") }}
         command:
@@ -75,7 +82,17 @@ spec:
         envFrom:
         - configMapRef:
             name: ozone-env
+        {{- if $z.ranger.ozone }}
+        env:
+        - name: OZONE_MANAGER_CLASSPATH
+          value: /opt/ranger/ranger-ozone-plugin/lib/libext/*
+        {{- end }}
         volumeMounts:
+        {{- if $z.ranger.ozone }}
+        - name: ranger-src
+          mountPath: /opt/ranger
+          subPath: opt/ranger
+        {{- end }}
         - name: kerberos-conf
           mountPath: /etc/krb5.conf
           subPath: krb5.conf
@@ -87,6 +104,12 @@ spec:
           mountPath: /mnt
       terminationGracePeriodSeconds: 5
       volumes:
+      {{- if $z.ranger.ozone }}
+      - name: ranger-src
+        image:
+          reference: {{ include "zookage.image" (list $ "ranger") }}
+          pullPolicy: IfNotPresent
+      {{- end }}
       - name: kerberos-conf
         configMap:
           name: kerberos-conf

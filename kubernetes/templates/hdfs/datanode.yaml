@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.hdfs.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.hdfs }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -40,6 +41,12 @@ spec:
           "shared-conf") }}
     spec:
       initContainers:
+      {{- if $z.auth.hadoop }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
+      {{- if $z.auth.hadoop }}
+      {{- include "zookage.waitForDns" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-namenode
         image: {{ include "zookage.image" (list $ "util") }}
         args:
@@ -59,7 +66,7 @@ spec:
             name: java-env
         readinessProbe:
           tcpSocket:
-            port: 9866
+            port: {{ $z.auth.hadoop | ternary 9865 9866 }}
         securityContext:
           runAsUser: 1011
           runAsGroup: 1010

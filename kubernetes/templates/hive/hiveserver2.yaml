@@ -11,7 +11,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
-{{- if .Values.services.hive.enabled }}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.hive }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -44,6 +45,9 @@ spec:
           "yarn-conf") }}
     spec:
       initContainers:
+      {{- if $z.auth.hadoop }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
       - name: wait-for-metastore
         image: {{ include "zookage.image" (list $ "util") }}
         args:
@@ -65,13 +69,20 @@ spec:
             name: tez-env
         env:
         - name: HADOOP_HEAPSIZE
-          value: "512"
+          value: {{ $z.auth.hadoop | ternary "1024" "512" | quote }}
         - name: HIVE_CLASSPATH
-          value: $(TEZ_CONF_DIR):$(TEZ_JARS)/*:$(TEZ_JARS)/lib/*
+          value: {{ if $z.ranger.hive }}/opt/ranger/ranger-hive-plugin/lib/*:{{ end }}$(TEZ_CONF_DIR):$(TEZ_JARS)/*:$(TEZ_JARS)/lib/*
         readinessProbe:
           tcpSocket:
             port: 10000
         volumeMounts:
+        {{- if $z.ranger.hive }}
+        - name: mnt
+          mountPath: /mnt
+        - name: ranger-src
+          mountPath: /opt/ranger
+          subPath: opt/ranger
+        {{- end }}
         - name: hadoop-conf
           mountPath: /etc/hadoop/conf
         - name: hadoop-secret
@@ -93,6 +104,14 @@ spec:
           subPath: opt/tez
       terminationGracePeriodSeconds: 5
       volumes:
+      {{- if $z.ranger.hive }}
+      - name: mnt
+        emptyDir: {}
+      - name: ranger-src
+        image:
+          reference: {{ include "zookage.image" (list $ "ranger") }}
+          pullPolicy: IfNotPresent
+      {{- end }}
       - name: hadoop-conf
         projected:
           sources:
