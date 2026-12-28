@@ -10,78 +10,65 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-labels:
-- includeSelectors: true
-  pairs:
-    owner: zookage
-namespace: zookage
-resources:
-- base/client
-- base/common
-- base/console
-- base/hdfs
-- base/hive
-- base/hive-metastore
-- base/openldap
-- base/ozone
-- base/postgres
-- base/tez
-- base/yarn
-- base/zookeeper
-transformers:
-- render-config.yaml
-images:
-- name: zookage-util
-  newName: zookage/zookage-util
-  newTag: 0.6.1
-- name: zookage-console
-  newName: zookage/zookage-console
-  newTag: 0.6.1
-- name: zookage-hadoop
-  newName: zookage/zookage-hadoop
-  newTag: 3.4.3-zookage-0.6
-- name: zookage-hbase
-  newName: zookage/zookage-hbase
-  newTag: 2.6.7-zookage-0.6
-- name: zookage-hive
-  newName: zookage/zookage-hive
-  newTag: 4.2.1-zookage-0.6
-- name: zookage-hive-metastore
-  newName: zookage/zookage-hive-metastore
-  newTag: 4.2.1-zookage-0.6
-- name: zookage-keycloak
-  newName: zookage/zookage-keycloak
-  newTag: 26.8-zookage-0.6
-- name: zookage-openldap
-  newName: zookage/zookage-openldap
-  newTag: 0.6.1
-- name: zookage-ozone
-  newName: zookage/zookage-ozone
-  newTag: 2.2.2-zookage-0.6
-- name: zookage-postgres
-  newName: postgres
-  newTag: '18.7'
-- name: zookage-ranger
-  newName: zookage/zookage-ranger
-  newTag: 2.9.0-zookage-0.6
-- name: zookage-spark
-  newName: zookage/zookage-spark
-  newTag: 4.1.4-zookage-0.6
-- name: zookage-tez
-  newName: zookage/zookage-tez
-  newTag: 0.10.5-zookage-0.6
-- name: zookage-trino
-  newName: zookage/zookage-trino
-  newTag: 484-zookage-0.6
-- name: zookage-zookeeper
-  newName: zookage/zookage-zookeeper
-  newTag: 3.9.7-zookage-0.6
-### Extensions ###
-patches:
-- path: patches/client/hive.yaml
-- path: patches/client/ozone.yaml
-- path: patches/client/tez.yaml
-- path: patches/client/zookeeper.yaml
-- path: patches/llap/hive.yaml
+services:
+  client:
+    enabled: true
+    tools:
+      hbase: false
+      hive: true
+      ozone: true
+      spark: false
+      tez: true
+      trino: false
+      zookeeper: true
+  console:
+    enabled: true
+  hadoop:
+    auth: false
+  hdfs:
+    enabled: true
+    ha: false
+    ranger: false
+  yarn:
+    enabled: true
+    ha: false
+    ranger: false
+  mapreduce:
+    enabled: false
+  tez:
+    enabled: true
+  hiveMetastore:
+    enabled: true
+    ranger: false
+  hive:
+    enabled: true
+    auth: false
+    ranger: false
+    llap: true
+  hbase:
+    enabled: false
+    auth: false
+    ranger: false
+  ozone:
+    enabled: true
+    auth: false
+    ranger: false
+  spark:
+    enabled: false
+  trino:
+    enabled: false
+    auth: false
+    ranger: false
+  zookeeper:
+    enabled: true
+    auth: false
+  kerberos:
+    enabled: false
+  keycloak:
+    enabled: false
+  openldap:
+    enabled: true
+  postgres:
+    enabled: true
+  ranger:
+    enabled: false

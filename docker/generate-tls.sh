@@ -62,8 +62,8 @@ readonly san
 readonly repo_dir=$(cd "${base_dir}/.."; pwd)
 readonly util_image=${ZOOKAGE_UTIL_IMAGE:-zookage/zookage-util:experimental}
 readonly ca_store="${base_dir}/tls/zookage-ca.jks"
-readonly shared_dir="${repo_dir}/kubernetes/base/common/config/shared"
-readonly secret_root="${repo_dir}/kubernetes/base/common/secret"
+readonly shared_dir="${repo_dir}/kubernetes/config/shared"
+readonly secret_root="${repo_dir}/kubernetes/secret"
 # Reissue existing certificates in place, including those in shared Secrets.
 secret_dir=
 for existing_jks in "${secret_root}"/*/"${service}.jks"; do

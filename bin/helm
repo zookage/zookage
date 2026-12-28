@@ -1,3 +1,4 @@
+#!/bin/bash
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
@@ -10,14 +11,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-apiVersion: v1
-kind: Service
-metadata:
-  name: ozone-s3g
-spec:
-  type: LoadBalancer
-  selector: {}
-  publishNotReadyAddresses: true
-  ports:
-  - name: http
-    port: 9878
+set -eu
+
+readonly NAMESPACE=zookage
+readonly HELM_IMAGE=alpine/helm:4.3.3
+readonly repo_dir=$(cd "$(dirname "$0")/.."; pwd)
+
+# The chart in kubernetes/ is the working directory. Pass other values files through the standard input.
+docker run --rm --interactive --network=none --read-only --tmpfs /tmp \
+  --mount "type=bind,source=${repo_dir}/kubernetes,target=/workspace,readonly" \
+  --workdir /workspace "${HELM_IMAGE}" --namespace "${NAMESPACE}" "${@}"

@@ -33,11 +33,11 @@ if [ "$#" -eq 1 ]; then
   readonly matches_file=$(mktemp)
   trap 'rm -f "${matches_file}"' EXIT
 
-  if ! rg -n "$1" docker kubernetes test .github/workflows/ci.yaml console/pom.xml > "${matches_file}"; then
+  if ! rg -n "$1" bin docker kubernetes test .github/workflows/ci.yaml console/pom.xml > "${matches_file}"; then
     exit 1
   fi
 
-  readonly likely_pin_pattern='docker run|image:|newTag:|newName:|_IMAGE=|ARG .*version|FROM |--build-arg|uses:|java-version:|<[A-Za-z0-9_.-]+version>|<maven.compiler.release>'
+  readonly likely_pin_pattern='docker run|image:|repository:|tag:|_IMAGE=|ARG .*version|FROM |--build-arg|uses:|java-version:|<[A-Za-z0-9_.-]+version>|<maven.compiler.release>'
   if grep -Eq "${likely_pin_pattern}" "${matches_file}"; then
     echo "Likely version pins"
     grep -E "${likely_pin_pattern}" "${matches_file}"
@@ -62,12 +62,12 @@ echo "Dockerfile-local version arguments and base images"
 rg -n "ARG .*version|^FROM " docker/*/Dockerfile || true
 echo
 
-echo "Kustomize-managed runtime image tags"
-rg -n "newTag:" kubernetes/kustomization.yaml test/kubernetes || true
+echo "Runtime image tags"
+rg -n "tag:" kubernetes/values.yaml || true
 echo
 
 echo "Direct tool and manifest image pins"
-rg -n "hadolint/hadolint|skywalking-eyes|tomcat:" test kubernetes/base || true
+rg -n "hadolint/hadolint|skywalking-eyes|alpine/helm|tomcat:" bin test kubernetes/templates || true
 echo
 
 echo "GitHub Actions workflow pins"

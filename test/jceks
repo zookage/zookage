@@ -24,43 +24,36 @@ Usage:
 
 JCEKS files are read and written with Hadoop's default provider password ("none").
 The create command reads key-value pairs from <jceks-file>.properties.
-The Hadoop image is read from kubernetes/kustomization.yaml.
+The Hadoop image is read from kubernetes/values.yaml.
 
 Examples:
-  $0 show kubernetes/base/common/secret/hadoop/ldap.jceks
-  $0 create kubernetes/base/common/secret/hadoop/s3a.jceks
+  $0 show kubernetes/secret/hadoop/ldap.jceks
+  $0 create kubernetes/secret/hadoop/s3a.jceks
 EOF
 }
 
 resolve_hadoop_image() {
   awk '
-    $1 == "-" && $2 == "name:" {
-      if ($3 == "zookage-hadoop") {
-        target = 1
-        next
-      }
-      if (target) {
-        exit
-      }
+    /^[^ #]/ {
+      images = ($1 == "images:")
     }
-    target && $1 == "newName:" {
-      name = $2
+    images && /^  [^ #]/ {
+      hadoop = ($1 == "hadoop:")
     }
-    target && $1 == "newTag:" {
+    images && hadoop && $1 == "repository:" {
+      repository = $2
+    }
+    images && hadoop && $1 == "tag:" {
       tag = $2
       gsub(/^["\047]|["\047]$/, "", tag)
     }
     END {
-      if (name == "") {
+      if (repository == "" || tag == "") {
         exit 1
       }
-      if (tag == "" || name ~ /@/) {
-        print name
-      } else {
-        print name ":" tag
-      }
+      print repository ":" tag
     }
-  ' "${repo_dir}/kubernetes/kustomization.yaml"
+  ' "${repo_dir}/kubernetes/values.yaml"
 }
 
 absolute_path() {

@@ -12,7 +12,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */ -}}
 
-{{- /* ConfigMaps built from files. Values are globs relative to base/common/config. */ -}}
+{{- /* ConfigMaps built from files. Values are globs relative to config. */ -}}
 {{- define "zookage.configFiles" -}}
 hadoop-conf: hadoop/{core-site.xml,hadoop-metrics2.properties,log4j.properties}
 hadoop-hdfs-conf: hadoop/{core-site.xml,hadoop-metrics2.properties,log4j.properties}
@@ -92,7 +92,7 @@ zookeeper-env:
   ZOO_LOG_DIR: /mnt/log
 {{- end }}
 
-{{- /* Secrets built from files. Values are globs relative to base/common/secret. */ -}}
+{{- /* Secrets built from files. Values are globs relative to secret. */ -}}
 {{- define "zookage.secretFiles" -}}
 client-secret: client/*
 trino-secret: trino-coordinator/*
@@ -147,7 +147,7 @@ spark-secret-env:
 {{- $values := include "zookage.configValues" (list $root $name) | fromYaml -}}
 {{- $data := dict -}}
 {{- $binaryData := dict -}}
-{{- range $path, $_ := $root.Files.Glob (printf "base/common/config/%s" (index $configFiles $name)) -}}
+{{- range $path, $_ := $root.Files.Glob (printf "config/%s" (index $configFiles $name)) -}}
 {{- if has (base $path) (list ".k5.ZOOKAGE.LOCAL" "zookage-truststore.jks") -}}
 {{- $_ := set $binaryData (base $path) ($root.Files.Get $path | b64enc) -}}
 {{- else -}}
@@ -165,7 +165,7 @@ data: {{ toYaml . | nindent 2 }}
 data: {{ index $configEnv $name | toYaml | nindent 2 }}
 {{- else if hasKey $secretFiles $name -}}
 {{- $data := dict -}}
-{{- range $path, $_ := $root.Files.Glob (printf "base/common/secret/%s" (index $secretFiles $name)) -}}
+{{- range $path, $_ := $root.Files.Glob (printf "secret/%s" (index $secretFiles $name)) -}}
 {{- $_ := set $data (base $path) ($root.Files.Get $path | b64enc) -}}
 {{- end -}}
 {{- if not $data }}{{ fail (printf "no files found for Secret %s" $name) }}{{ end -}}

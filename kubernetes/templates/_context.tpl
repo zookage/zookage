@@ -111,7 +111,7 @@ The settings that templates use, derived from .Values.services: {{ $z := include
 {{- end }}
 
 {{- /*
-Values for the templates in base/common/config: (list $ name-of-ConfigMap). A missing key means the default
+Values for the templates in config: (list $ name-of-ConfigMap). A missing key means the default
 written in the template.
 */ -}}
 {{- define "zookage.configValues" -}}

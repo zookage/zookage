@@ -15,8 +15,8 @@ set -eu
 
 readonly base_dir=$(cd "$(dirname "$0")"; pwd)
 readonly repo_dir=$(cd "${base_dir}/.."; pwd)
-readonly secret_dir="${repo_dir}/kubernetes/base/common/secret"
-readonly principals_file="${repo_dir}/kubernetes/base/common/config/openldap/bootstrap.ldif"
+readonly secret_dir="${repo_dir}/kubernetes/secret"
+readonly principals_file="${repo_dir}/kubernetes/config/openldap/bootstrap.ldif"
 
 keytab_principals() {
   local dn_pattern=$1

@@ -10,27 +10,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Kustomize manifests. The chart reads only base/common/config and base/common/secret.
-kustomization.yaml
-render-config.yaml
-patches/
-base/common/env/
-base/common/role/
-base/client/
-base/console/
-base/hbase/
-base/hdfs/
-base/hive/
-base/hive-metastore/
-base/kerberos/
-base/keycloak/
-base/mapreduce/
-base/openldap/
-base/ozone/
-base/postgres/
-base/ranger/
-base/spark/
-base/tez/
-base/trino/
-base/yarn/
-base/zookeeper/
+# Files left by desktops and editors, which would become part of a ConfigMap
+.DS_Store
+*.swp
+*~

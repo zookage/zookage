@@ -1,3 +1,4 @@
+#!/bin/bash
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
@@ -10,14 +11,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-apiVersion: v1
-kind: Service
-metadata:
-  name: zookeeper-server
-spec:
-  clusterIP: None
-  selector: {}
-  publishNotReadyAddresses: true
-  ports:
-  - name: client
-    port: 2181
+set -eu
+
+readonly test_dir=$(cd "$(dirname "$0")"; pwd)
+readonly helm="${test_dir}/../bin/helm"
+
+for values_file in /dev/null "${test_dir}"/kubernetes/*.yaml
+do
+  echo "${values_file}"
+  "${helm}" lint . --strict --quiet --values - < "${values_file}"
+  # The lint command does not fail on settings that the chart rejects.
+  "${helm}" template zookage . --values - < "${values_file}" > /dev/null
+done
