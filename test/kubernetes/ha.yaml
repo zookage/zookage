@@ -27,12 +27,12 @@ services:
     authentication: false
   hdfs:
     enabled: true
-    ha: true
     authorization: false
+    ha: true
   yarn:
     enabled: true
-    ha: true
     authorization: false
+    ha: true
   mapreduce:
     enabled: true
   tez:

@@ -56,13 +56,13 @@
             "enabled": {
               "type": "boolean"
             },
-            "ha": {
-              "type": "boolean"
-            },
             "authorization": {
               "type": "boolean"
             },
             "authentication": {
+              "type": "boolean"
+            },
+            "ha": {
               "type": "boolean"
             }
           }
@@ -74,13 +74,13 @@
             "enabled": {
               "type": "boolean"
             },
-            "ha": {
-              "type": "boolean"
-            },
             "authorization": {
               "type": "boolean"
             },
             "authentication": {
+              "type": "boolean"
+            },
+            "ha": {
               "type": "boolean"
             }
           }
