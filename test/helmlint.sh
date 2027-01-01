@@ -11,15 +11,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-set -eu
+set -eu -o pipefail
 
 readonly test_dir=$(cd "$(dirname "$0")"; pwd)
-readonly helm="${test_dir}/../bin/helm"
+readonly repo_dir=$(cd "${test_dir}/.."; pwd)
+readonly helm="${repo_dir}/bin/helm"
+# The contents of ConfigMaps and Secrets have long lines, and Helm pads their blank lines with spaces.
+readonly yamllint_config='{extends: .yamllint, rules: {line-length: disable, trailing-spaces: disable}}'
 
 for values_file in /dev/null "${test_dir}"/kubernetes/*.yaml
 do
   echo "${values_file}"
   "${helm}" lint . --strict --quiet --values - < "${values_file}"
-  # The lint command does not fail on settings that the chart rejects.
-  "${helm}" template zookage . --values - < "${values_file}" > /dev/null
+  # Templates are not valid YAML, so yamllint checks the manifest. It reports line numbers of this command's output.
+  "${helm}" template zookage . --values - < "${values_file}" \
+    | docker run --rm --interactive -v "${repo_dir}:/data" cytopia/yamllint:1 --strict -d "${yamllint_config}" -
 done
