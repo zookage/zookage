@@ -10,9 +10,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-
 apiVersion: v2
 name: zookage
 description: Big data animals in a sandbox environment
 type: application
-version: 0.1.0
+# The ZooKage version. Raise it together with the image tags in values.yaml.
+version: 0.6.1
