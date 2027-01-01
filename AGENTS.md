@@ -11,7 +11,7 @@ This document defines how AI coding agents should be used safely and consistentl
 - Write PR titles and descriptions around the final diff: explain the problem, resulting changes, and relevant validation. Omit unchanged behavior, abandoned approaches, reverted intermediate changes, and conversation history unless they are necessary to explain a reviewer-relevant tradeoff.
 
 ## Guidance for Repository Users
-- Select services and their authentication, Ranger, HA, and LLAP settings in `kubernetes/values.yaml`. A service that another one needs starts even if it is not enabled, and combinations that cannot work are rejected with a message.
+- Select services and their `authentication`, `authorization`, `ha`, and `llap` settings in `kubernetes/values.yaml`. A service that another one needs starts even if it is not enabled, and combinations that cannot work are rejected with a message.
 - Run `./bin/up` to spin up a Hadoop cluster; it renders the Helm chart in `kubernetes/` and passes the manifest to `kubectl apply`. Helm runs in a Docker container, so it does not need to be installed. To keep a selection in another file, run `./bin/up <values file>`; it overrides `kubernetes/values.yaml`.
 - Run `./bin/down` to shut down the cluster
 - Run `./bin/kubectl <args...>` to run `kubectl` in the `zookage` namespace

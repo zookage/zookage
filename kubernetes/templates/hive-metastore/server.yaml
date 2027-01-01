@@ -45,10 +45,10 @@ spec:
           "tez-env") }}
     spec:
       initContainers:
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       {{- include "zookage.waitForKeycloak" $ | nindent 6 }}
       {{- end }}
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}
       - name: wait-for-postgres
@@ -84,7 +84,7 @@ spec:
             name: hive-metastore-env
         - configMapRef:
             name: tez-env
-        {{- if $z.auth.hadoop }}
+        {{- if $z.authentication.hadoop }}
         env:
         - name: KRB5PRINCIPAL
           value: hive/hive-metastore-server.zookage.svc.cluster.local@ZOOKAGE.LOCAL
@@ -124,15 +124,15 @@ spec:
             name: hive-metastore-env
         - configMapRef:
             name: java-env
-        {{- if or $z.auth.hadoop $z.ranger.hiveMetastore }}
+        {{- if or $z.authentication.hadoop $z.authorization.hiveMetastore }}
         env:
-        {{- if $z.auth.hadoop }}
+        {{- if $z.authentication.hadoop }}
         - name: KRB5PRINCIPAL
           value: hive/hive-metastore-server.zookage.svc.cluster.local@ZOOKAGE.LOCAL
         - name: KRB5KEYTAB
           value: /run/secrets/zookage/hive/hive.keytab
         {{- end }}
-        {{- if $z.ranger.hiveMetastore }}
+        {{- if $z.authorization.hiveMetastore }}
         - name: METASTORE_CLASSPATH
           value: $(METASTORE_CONF_DIR):/opt/ranger/ranger-hive-plugin/lib/*
         {{- end }}
@@ -142,7 +142,7 @@ spec:
           tcpSocket:
             port: 9001
         volumeMounts:
-        {{- if $z.ranger.hiveMetastore }}
+        {{- if $z.authorization.hiveMetastore }}
         - name: ranger-src
           mountPath: /opt/ranger
           subPath: opt/ranger
@@ -167,7 +167,7 @@ spec:
           subPath: opt/hadoop
       terminationGracePeriodSeconds: 5
       volumes:
-      {{- if $z.ranger.hiveMetastore }}
+      {{- if $z.authorization.hiveMetastore }}
       - name: ranger-src
         image:
           reference: {{ include "zookage.image" (list $ "ranger") }}

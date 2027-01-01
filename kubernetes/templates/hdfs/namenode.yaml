@@ -41,13 +41,13 @@ spec:
           "shared-conf") }}
     spec:
       initContainers:
-      {{- if $z.ranger.hdfs }}
+      {{- if $z.authorization.hdfs }}
       {{- include "zookage.waitForRanger" $ | nindent 6 }}
       {{- end }}
       - name: wait-for-dependencies
         image: {{ include "zookage.image" (list $ "util") }}
         args:
-        {{- if $z.auth.hadoop }}
+        {{- if $z.authentication.hadoop }}
         - /bin/bash
         - -ec
         - |
@@ -121,7 +121,7 @@ spec:
         - configMapRef:
             name: java-env
         env:
-        {{- if $z.ranger.hdfs }}
+        {{- if $z.authorization.hdfs }}
         - name: HADOOP_CLASSPATH
           value: /opt/ranger/ranger-hdfs-plugin/lib/*
         {{- end }}
@@ -135,7 +135,7 @@ spec:
         volumeMounts:
         - name: hadoop-conf
           mountPath: /etc/hadoop/conf
-        {{- if $z.ranger.hdfs }}
+        {{- if $z.authorization.hdfs }}
         - name: ranger-src
           mountPath: /opt/ranger
           subPath: opt/ranger
@@ -193,7 +193,7 @@ spec:
         - configMapRef:
             name: hadoop-env
         env:
-        {{- if $z.ranger.hdfs }}
+        {{- if $z.authorization.hdfs }}
         - name: HADOOP_CLASSPATH
           value: /opt/ranger/ranger-hdfs-plugin/lib/*
         {{- end }}
@@ -208,7 +208,7 @@ spec:
         volumeMounts:
         - name: hadoop-conf
           mountPath: /etc/hadoop/conf
-        {{- if $z.ranger.hdfs }}
+        {{- if $z.authorization.hdfs }}
         - name: ranger-src
           mountPath: /opt/ranger
           subPath: opt/ranger
@@ -226,7 +226,7 @@ spec:
           mountPath: /mnt
       terminationGracePeriodSeconds: 5
       volumes:
-      {{- if $z.ranger.hdfs }}
+      {{- if $z.authorization.hdfs }}
       - name: ranger-src
         image:
           reference: {{ include "zookage.image" (list $ "ranger") }}
@@ -267,7 +267,7 @@ spec:
     {{- include "zookage.labels" (list "hdfs" "namenode" "backend") | nindent 4 }}
   publishNotReadyAddresses: true
   ports:
-  {{- if $z.auth.hadoop }}
+  {{- if $z.authentication.hadoop }}
   - name: https
     port: 9871
   {{- else }}

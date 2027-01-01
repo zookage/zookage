@@ -59,7 +59,7 @@ spec:
       annotations:
         checksum/config: {{ include "zookage.checksum" (concat (list $) $configs) }}
     spec:
-      {{- if $z.auth.ozone }}
+      {{- if $z.authentication.ozone }}
       initContainers:
       - name: wait-for-ozone-setup
         image: {{ include "zookage.image" (list $ "util") }}

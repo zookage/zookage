@@ -59,10 +59,10 @@
             "ha": {
               "type": "boolean"
             },
-            "ranger": {
+            "authorization": {
               "type": "boolean"
             },
-            "auth": {
+            "authentication": {
               "type": "boolean"
             }
           }
@@ -77,10 +77,10 @@
             "ha": {
               "type": "boolean"
             },
-            "ranger": {
+            "authorization": {
               "type": "boolean"
             },
-            "auth": {
+            "authentication": {
               "type": "boolean"
             }
           }
@@ -92,7 +92,7 @@
             "enabled": {
               "type": "boolean"
             },
-            "auth": {
+            "authentication": {
               "type": "boolean"
             }
           }
@@ -107,7 +107,7 @@
             "enabled": {
               "type": "boolean"
             },
-            "ranger": {
+            "authorization": {
               "type": "boolean"
             }
           }
@@ -119,10 +119,10 @@
             "enabled": {
               "type": "boolean"
             },
-            "auth": {
+            "authentication": {
               "type": "boolean"
             },
-            "ranger": {
+            "authorization": {
               "type": "boolean"
             },
             "llap": {
@@ -137,10 +137,10 @@
             "enabled": {
               "type": "boolean"
             },
-            "auth": {
+            "authentication": {
               "type": "boolean"
             },
-            "ranger": {
+            "authorization": {
               "type": "boolean"
             }
           }
@@ -152,10 +152,10 @@
             "enabled": {
               "type": "boolean"
             },
-            "auth": {
+            "authentication": {
               "type": "boolean"
             },
-            "ranger": {
+            "authorization": {
               "type": "boolean"
             }
           }
@@ -170,10 +170,10 @@
             "enabled": {
               "type": "boolean"
             },
-            "auth": {
+            "authentication": {
               "type": "boolean"
             },
-            "ranger": {
+            "authorization": {
               "type": "boolean"
             }
           }
@@ -185,7 +185,7 @@
             "enabled": {
               "type": "boolean"
             },
-            "auth": {
+            "authentication": {
               "type": "boolean"
             }
           }
@@ -209,7 +209,7 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "auth": {
+            "authentication": {
               "type": "boolean"
             }
           }

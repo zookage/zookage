@@ -42,7 +42,7 @@ spec:
         supplementalGroups:
         - 1010
       initContainers:
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}
       - name: httpfs-cp-tomcat

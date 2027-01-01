@@ -34,14 +34,14 @@ spec:
           "tez-secret"
           "tez-ui-conf") }}
     spec:
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       initContainers:
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}
       containers:
       - name: tez-ui
         image: tomcat:11-jdk25-temurin-resolute
-        {{- if $z.auth.hadoop }}
+        {{- if $z.authentication.hadoop }}
         env:
         - name: CATALINA_OPTS
           value: >-
@@ -78,7 +78,7 @@ spec:
           items:
           - key: tez-ui.xml
             path: tez-ui.xml
-          {{- if $z.auth.hadoop }}
+          {{- if $z.authentication.hadoop }}
           - key: jaas.conf
             path: auth/jaas.conf
           - key: web.xml

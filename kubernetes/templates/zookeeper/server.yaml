@@ -39,7 +39,7 @@ spec:
           "zookeeper-secret") }}
     spec:
       initContainers:
-      {{- if $z.auth.zookeeper }}
+      {{- if $z.authentication.zookeeper }}
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}
       - name: wait-for-dns
@@ -80,7 +80,7 @@ spec:
             name: zookeeper-env
         - configMapRef:
             name: java-env
-        {{- if $z.auth.zookeeper }}
+        {{- if $z.authentication.zookeeper }}
         env:
         - name: POD_NAME
           valueFrom:

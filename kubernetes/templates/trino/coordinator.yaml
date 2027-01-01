@@ -43,13 +43,13 @@ spec:
           "trino-env"
           "trino-kerberos-secret"
           "trino-secret-env")
-          (ternary (list "trino-secret") list $z.auth.trino)) }}
+          (ternary (list "trino-secret") list $z.authentication.trino)) }}
     spec:
       initContainers:
-      {{- if $z.ranger.trino }}
+      {{- if $z.authorization.trino }}
       {{- include "zookage.waitForRanger" $ | nindent 6 }}
       {{- end }}
-      {{- if or $z.auth.hadoop $z.auth.trino }}
+      {{- if or $z.authentication.hadoop $z.authentication.trino }}
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}
       - name: wait-for-dns
@@ -83,7 +83,7 @@ spec:
             fieldRef:
               fieldPath: metadata.name
         volumeMounts:
-        {{- if $z.auth.trino }}
+        {{- if $z.authentication.trino }}
         - name: trino-secret
           mountPath: /run/secrets/zookage/trino
         {{- end }}
@@ -102,7 +102,7 @@ spec:
           mountPath: /mnt
       terminationGracePeriodSeconds: 5
       volumes:
-      {{- if $z.auth.trino }}
+      {{- if $z.authentication.trino }}
       - name: trino-secret
         secret:
           secretName: trino-secret
@@ -142,7 +142,7 @@ spec:
     {{- include "zookage.labels" (list "trino" "coordinator" "backend") | nindent 4 }}
   publishNotReadyAddresses: true
   ports:
-  {{- if $z.auth.trino }}
+  {{- if $z.authentication.trino }}
   - name: https
     port: 8443
   {{- end }}

@@ -47,10 +47,10 @@ spec:
           "yarn-conf") }}
     spec:
       initContainers:
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}
-      {{- if and $z.auth.hadoop $z.enabled.zookeeper }}
+      {{- if and $z.authentication.hadoop $z.enabled.zookeeper }}
       {{- include "zookage.waitForZookeeper" $ | nindent 6 }}
       {{- end }}
       - name: wait-for-metastore

@@ -36,7 +36,7 @@ spec:
           "ranger-secret") }}
     spec:
       initContainers:
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}
       - name: wait-for-directory-server

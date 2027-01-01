@@ -26,7 +26,7 @@ spec:
         {{- include "zookage.labels" (list "ranger" "services" "job") | nindent 8 }}
     spec:
       initContainers:
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}
       - name: wait-for-admin
@@ -42,7 +42,7 @@ spec:
         args:
         - -c
         - |
-          {{- if $z.auth.hadoop }}
+          {{- if $z.authentication.hadoop }}
           set -euo pipefail
           kinit -kt /run/secrets/zookage/ranger/ranger.keytab admin/ranger-admin@ZOOKAGE.LOCAL
 

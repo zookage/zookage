@@ -40,7 +40,7 @@ spec:
           "kerberos-conf"
           "shared-conf") }}
     spec:
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       initContainers:
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}

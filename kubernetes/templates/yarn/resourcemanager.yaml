@@ -42,10 +42,10 @@ spec:
           "yarn-secret") }}
     spec:
       initContainers:
-      {{- if $z.ranger.yarn }}
+      {{- if $z.authorization.yarn }}
       {{- include "zookage.waitForRanger" $ | nindent 6 }}
       {{- end }}
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}
       {{- if $z.ha.yarn }}
@@ -67,7 +67,7 @@ spec:
             name: hadoop-env
         - configMapRef:
             name: java-env
-        {{- if $z.ranger.yarn }}
+        {{- if $z.authorization.yarn }}
         env:
         - name: HADOOP_CLASSPATH
           value: /opt/ranger/ranger-yarn-plugin/lib/*
@@ -79,7 +79,7 @@ spec:
           runAsUser: 1012
           runAsGroup: 1010
         volumeMounts:
-        {{- if $z.ranger.yarn }}
+        {{- if $z.authorization.yarn }}
         - name: ranger-src
           mountPath: /opt/ranger
           subPath: opt/ranger
@@ -97,7 +97,7 @@ spec:
           mountPath: /mnt
       terminationGracePeriodSeconds: 5
       volumes:
-      {{- if $z.ranger.yarn }}
+      {{- if $z.authorization.yarn }}
       - name: ranger-src
         image:
           reference: {{ include "zookage.image" (list $ "ranger") }}

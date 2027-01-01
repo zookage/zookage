@@ -39,7 +39,7 @@ spec:
           "ozone-secret") }}
     spec:
       initContainers:
-      {{- if $z.ranger.ozone }}
+      {{- if $z.authorization.ozone }}
       {{- include "zookage.waitForRanger" $ | nindent 6 }}
       {{- end }}
       - name: wait-for-scm
@@ -47,7 +47,7 @@ spec:
         args:
         - wait-for-rollout
         - statefulset/ozone-scm
-      {{- if $z.auth.ozone }}
+      {{- if $z.authentication.ozone }}
       {{- include "zookage.waitForDns" $ | nindent 6 }}
       {{- end }}
       - name: om-init
@@ -82,13 +82,13 @@ spec:
         envFrom:
         - configMapRef:
             name: ozone-env
-        {{- if $z.ranger.ozone }}
+        {{- if $z.authorization.ozone }}
         env:
         - name: OZONE_MANAGER_CLASSPATH
           value: /opt/ranger/ranger-ozone-plugin/lib/libext/*
         {{- end }}
         volumeMounts:
-        {{- if $z.ranger.ozone }}
+        {{- if $z.authorization.ozone }}
         - name: ranger-src
           mountPath: /opt/ranger
           subPath: opt/ranger
@@ -104,7 +104,7 @@ spec:
           mountPath: /mnt
       terminationGracePeriodSeconds: 5
       volumes:
-      {{- if $z.ranger.ozone }}
+      {{- if $z.authorization.ozone }}
       - name: ranger-src
         image:
           reference: {{ include "zookage.image" (list $ "ranger") }}

@@ -15,18 +15,18 @@ limitations under the License.
 {{- /*
 The settings that templates use, derived from .Values.services: {{ $z := include "zookage.context" $ | fromYaml }}
 
-  enabled.<service>  the service runs, because it is enabled or because another running service needs it
-  auth.<service>     clients of the service must authenticate; auth.hadoop also makes every service use
-                     Kerberos to connect to Hadoop
-  ranger.<service>   Ranger authorizes access to the service
-  ha.<service>       the service runs in high availability mode
-  llap               Hive runs queries on LLAP daemons
+  enabled.<service>         the service runs, because it is enabled or because another running service needs it
+  authentication.<service>  clients of the service must authenticate; authentication.hadoop also makes every
+                            service use Kerberos to connect to Hadoop
+  authorization.<service>   Ranger authorizes access to the service
+  ha.<service>              the service runs in high availability mode
+  llap                      Hive runs queries on LLAP daemons
 */ -}}
 {{- define "zookage.context" -}}
 {{- $services := .Values.services -}}
 {{- range list "hdfs" "yarn" "mapreduce" -}}
-{{- if hasKey (index $services .) "auth" -}}
-{{- fail (printf "services.%s.auth is not supported: HDFS, YARN, and MapReduce share services.hadoop.auth" .) -}}
+{{- if hasKey (index $services .) "authentication" -}}
+{{- fail (printf "services.%s.authentication is not supported: HDFS, YARN, and MapReduce share services.hadoop.authentication" .) -}}
 {{- end -}}
 {{- end -}}
 
@@ -50,15 +50,15 @@ The settings that templates use, derived from .Values.services: {{ $z := include
   "trino" (list "hiveMetastore")
   "yarn" (list "hdfs")
 -}}
-{{- $_ := set $needs "client" (ternary (list "kerberos") list $services.hadoop.auth) -}}
+{{- $_ := set $needs "client" (ternary (list "kerberos") list $services.hadoop.authentication) -}}
 {{- range $name, $service := $services -}}
 {{- $extra := list -}}
-{{- if $service.auth }}{{ $extra = append $extra "kerberos" }}{{ end -}}
-{{- if $service.ranger }}{{ $extra = append $extra "ranger" }}{{ end -}}
+{{- if $service.authentication }}{{ $extra = append $extra "kerberos" }}{{ end -}}
+{{- if $service.authorization }}{{ $extra = append $extra "ranger" }}{{ end -}}
 {{- if or $service.ha $service.llap }}{{ $extra = append $extra "zookeeper" }}{{ end -}}
 {{- $_ := set $needs $name (concat (index $needs $name | default list) $extra) -}}
 {{- end -}}
-{{- if $services.hadoop.auth -}}
+{{- if $services.hadoop.authentication -}}
 {{- $_ := set $needs "hdfs" (append $needs.hdfs "kerberos") -}}
 {{- $_ := set $needs "hiveMetastore" (append $needs.hiveMetastore "keycloak") -}}
 {{- $_ := set $needs "ranger" (append $needs.ranger "kerberos") -}}
@@ -70,44 +70,44 @@ The settings that templates use, derived from .Values.services: {{ $z := include
 {{- end -}}
 {{- end -}}
 
-{{- $auth := dict "hadoop" $services.hadoop.auth -}}
-{{- $ranger := dict -}}
+{{- $authentication := dict "hadoop" $services.hadoop.authentication -}}
+{{- $authorization := dict -}}
 {{- $ha := dict -}}
 {{- range $name, $service := $services -}}
 {{- $on := hasKey $enabled $name -}}
 {{- $_ := set $enabled $name $on -}}
-{{- if ne $name "hadoop" }}{{ $_ := set $auth $name (and $on ($service.auth | default false)) }}{{ end -}}
-{{- $_ := set $ranger $name (and $on ($service.ranger | default false)) -}}
+{{- if ne $name "hadoop" }}{{ $_ := set $authentication $name (and $on ($service.authentication | default false)) }}{{ end -}}
+{{- $_ := set $authorization $name (and $on ($service.authorization | default false)) -}}
 {{- $_ := set $ha $name (and $on ($service.ha | default false)) -}}
 {{- end -}}
 {{- $llap := and $enabled.hive $services.hive.llap -}}
 
 {{- /* Reject combinations in which services could not connect to each other. */ -}}
-{{- if and $auth.hive (not $auth.hadoop) -}}
-{{- fail "services.hive.auth requires services.hadoop.auth" -}}
+{{- if and $authentication.hive (not $authentication.hadoop) -}}
+{{- fail "services.hive.authentication requires services.hadoop.authentication" -}}
 {{- end -}}
-{{- if and $auth.hbase (not (and $auth.hadoop $auth.zookeeper)) -}}
-{{- fail "services.hbase.auth requires services.hadoop.auth and services.zookeeper.auth" -}}
+{{- if and $authentication.hbase (not (and $authentication.hadoop $authentication.zookeeper)) -}}
+{{- fail "services.hbase.authentication requires services.hadoop.authentication and services.zookeeper.authentication" -}}
 {{- end -}}
-{{- if and $enabled.ozone $auth.hadoop (not $auth.ozone) -}}
-{{- fail "services.hadoop.auth requires services.ozone.auth when Ozone runs" -}}
+{{- if and $enabled.ozone $authentication.hadoop (not $authentication.ozone) -}}
+{{- fail "services.hadoop.authentication requires services.ozone.authentication when Ozone runs" -}}
 {{- end -}}
-{{- if and $llap $auth.hadoop (not $auth.zookeeper) -}}
-{{- fail "services.hive.llap with services.hadoop.auth requires services.zookeeper.auth" -}}
+{{- if and $llap $authentication.hadoop (not $authentication.zookeeper) -}}
+{{- fail "services.hive.llap with services.hadoop.authentication requires services.zookeeper.authentication" -}}
 {{- end -}}
-{{- if $auth.zookeeper -}}
-{{- if and $enabled.hbase (not $auth.hbase) -}}
-{{- fail "services.zookeeper.auth requires services.hbase.auth when HBase runs" -}}
+{{- if $authentication.zookeeper -}}
+{{- if and $enabled.hbase (not $authentication.hbase) -}}
+{{- fail "services.zookeeper.authentication requires services.hbase.authentication when HBase runs" -}}
 {{- end -}}
-{{- if and $llap (not $auth.hadoop) -}}
-{{- fail "services.zookeeper.auth with services.hive.llap requires services.hadoop.auth" -}}
+{{- if and $llap (not $authentication.hadoop) -}}
+{{- fail "services.zookeeper.authentication with services.hive.llap requires services.hadoop.authentication" -}}
 {{- end -}}
 {{- if or $ha.hdfs $ha.yarn -}}
-{{- fail "services.zookeeper.auth is not supported with services.hdfs.ha or services.yarn.ha" -}}
+{{- fail "services.zookeeper.authentication is not supported with services.hdfs.ha or services.yarn.ha" -}}
 {{- end -}}
 {{- end -}}
 
-{{- dict "enabled" $enabled "auth" $auth "ranger" $ranger "ha" $ha "llap" $llap | toYaml -}}
+{{- dict "enabled" $enabled "authentication" $authentication "authorization" $authorization "ha" $ha "llap" $llap | toYaml -}}
 {{- end }}
 
 {{- /*
@@ -117,7 +117,7 @@ written in the template.
 {{- define "zookage.configValues" -}}
 {{- $z := include "zookage.context" (index . 0) | fromYaml -}}
 {{- $name := index . 1 -}}
-{{- if $z.auth.hadoop }}
+{{- if $z.authentication.hadoop }}
 hadoop_security_authentication: kerberos
 hadoop_dfs_block_access_token_enable: "true"
 hadoop_dfs_data_transfer_protection: authentication
@@ -138,45 +138,45 @@ hadoop_http_authentication_kerberos_principal: HTTP/mapreduce-historyserver-0.ma
 hadoop_http_authentication_kerberos_keytab: /run/secrets/zookage/mapreduce/mapreduce.keytab
 {{- end }}
 {{- end }}
-{{- if or $z.auth.hadoop $z.auth.ozone }}
+{{- if or $z.authentication.hadoop $z.authentication.ozone }}
 hadoop_rpc_protection: privacy
 {{- end }}
-{{- if $z.auth.hbase }}
+{{- if $z.authentication.hbase }}
 hbase_security_authentication: kerberos
 hbase_security_authentication_ui: kerberos
 {{- end }}
-{{- if $z.auth.hive }}
+{{- if $z.authentication.hive }}
 hive_server2_authentication: KERBEROS
 {{- end }}
-{{- if $z.auth.ozone }}
+{{- if $z.authentication.ozone }}
 ozone_security_enabled: "true"
 {{- end }}
-{{- if $z.auth.trino }}
+{{- if $z.authentication.trino }}
 trino_authentication: kerberos
 {{- end }}
-{{- if $z.auth.zookeeper }}
+{{- if $z.authentication.zookeeper }}
 zookeeper_security_authentication: kerberos
 {{- end }}
-{{- if $z.ranger.hbase }}
+{{- if $z.authorization.hbase }}
 hbase_coprocessor_classes: org.apache.ranger.authorization.hbase.RangerAuthorizationCoprocessor
 {{- end }}
-{{- if $z.ranger.hdfs }}
+{{- if $z.authorization.hdfs }}
 hadoop_dfs_namenode_inode_attributes_provider_class: org.apache.ranger.authorization.hadoop.RangerHdfsAuthorizer
 {{- end }}
-{{- if $z.ranger.hive }}
+{{- if $z.authorization.hive }}
 hive_security_authorization_manager: org.apache.ranger.authorization.hive.authorizer.RangerHiveAuthorizerFactory
 {{- end }}
-{{- if $z.ranger.hiveMetastore }}
+{{- if $z.authorization.hiveMetastore }}
 metastore_security_authorization_manager: org.apache.ranger.authorization.hive.authorizer.RangerHiveAuthorizerFactory
 metastore_pre_event_listeners: org.apache.hadoop.hive.ql.security.authorization.plugin.metastore.HiveMetaStoreAuthorizer
 {{- end }}
-{{- if $z.ranger.ozone }}
+{{- if $z.authorization.ozone }}
 ozone_acl_authorizer_class: org.apache.ranger.authorization.ozone.authorizer.RangerOzoneAuthorizer
 {{- end }}
-{{- if $z.ranger.trino }}
+{{- if $z.authorization.trino }}
 trino_access_control_name: ranger
 {{- end }}
-{{- if $z.ranger.yarn }}
+{{- if $z.authorization.yarn }}
 hadoop_yarn_acl_enable: "true"
 hadoop_yarn_authorization_provider: org.apache.ranger.authorization.yarn.authorizer.RangerYarnAuthorizer
 {{- end }}

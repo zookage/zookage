@@ -24,44 +24,44 @@ services:
   console:
     enabled: true
   hadoop:
-    auth: false
+    authentication: false
   hdfs:
     enabled: true
     ha: true
-    ranger: false
+    authorization: false
   yarn:
     enabled: true
     ha: true
-    ranger: false
+    authorization: false
   mapreduce:
     enabled: true
   tez:
     enabled: true
   hiveMetastore:
     enabled: true
-    ranger: false
+    authorization: false
   hive:
     enabled: true
-    auth: false
-    ranger: false
+    authentication: false
+    authorization: false
     llap: false
   hbase:
     enabled: true
-    auth: false
-    ranger: false
+    authentication: false
+    authorization: false
   ozone:
     enabled: true
-    auth: false
-    ranger: false
+    authentication: false
+    authorization: false
   spark:
     enabled: true
   trino:
     enabled: true
-    auth: false
-    ranger: false
+    authentication: false
+    authorization: false
   zookeeper:
     enabled: true
-    auth: false
+    authentication: false
   kerberos:
     enabled: false
   keycloak:

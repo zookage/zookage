@@ -39,10 +39,10 @@ spec:
           "ozone-secret") }}
     spec:
       initContainers:
-      {{- if $z.auth.ozone }}
+      {{- if $z.authentication.ozone }}
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}
-      {{- if $z.auth.ozone }}
+      {{- if $z.authentication.ozone }}
       {{- include "zookage.waitForDns" $ | nindent 6 }}
       {{- end }}
       - name: scm-init

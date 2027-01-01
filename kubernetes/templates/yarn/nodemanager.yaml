@@ -41,14 +41,14 @@ spec:
           "yarn-conf"
           "yarn-container-executor-conf"
           "yarn-secret")
-          (ternary (list "sssd-conf") list $z.auth.hadoop)
-          (ternary (list "hive-secret") list (and $z.auth.hadoop $z.llap))) }}
+          (ternary (list "sssd-conf") list $z.authentication.hadoop)
+          (ternary (list "hive-secret") list (and $z.authentication.hadoop $z.llap))) }}
     spec:
       initContainers:
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       - name: initialize-sssd
         image: {{ include "zookage.image" (list $ "hadoop") }}
         command:
@@ -73,7 +73,7 @@ spec:
       containers:
       - name: nodemanager
         image: {{ include "zookage.image" (list $ "hadoop") }}
-        {{- if $z.auth.hadoop }}
+        {{- if $z.authentication.hadoop }}
         command:
         - /bin/bash
         - -c
@@ -95,7 +95,7 @@ spec:
         - configMapRef:
             name: java-env
         env:
-        {{- if $z.auth.hadoop }}
+        {{- if $z.authentication.hadoop }}
         - name: JAVA_TOOL_OPTIONS
           value: --add-opens=java.base/java.lang=ALL-UNNAMED
         - name: YARN_NODEMANAGER_OPTS
@@ -107,18 +107,18 @@ spec:
           tcpSocket:
             port: 8041
         securityContext:
-          {{- if $z.auth.hadoop }}
+          {{- if $z.authentication.hadoop }}
           allowPrivilegeEscalation: true
           {{- end }}
           runAsUser: 1012
           runAsGroup: 1010
         volumeMounts:
-        {{- if $z.auth.hadoop }}
+        {{- if $z.authentication.hadoop }}
         - name: sssd-pipes
           mountPath: /var/lib/sss/pipes
           readOnly: true
         {{- end }}
-        {{- if and $z.auth.hadoop $z.llap }}
+        {{- if and $z.authentication.hadoop $z.llap }}
         - name: hive-secret
           mountPath: /run/secrets/zookage/hive
         {{- end }}
@@ -139,7 +139,7 @@ spec:
         - name: tez-src
           mountPath: /opt/tez
           subPath: opt/tez
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       - name: sssd
         image: {{ include "zookage.image" (list $ "hadoop") }}
         command:
@@ -167,7 +167,7 @@ spec:
       {{- end }}
       terminationGracePeriodSeconds: 5
       volumes:
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       - name: sssd-conf
         configMap:
           name: sssd-conf
@@ -177,7 +177,7 @@ spec:
       - name: sssd-pipes
         emptyDir: {}
       {{- end }}
-      {{- if and $z.auth.hadoop $z.llap }}
+      {{- if and $z.authentication.hadoop $z.llap }}
       - name: hive-secret
         secret:
           secretName: hive-secret

@@ -43,7 +43,7 @@ spec:
           "trino-secret-env") }}
     spec:
       initContainers:
-      {{- if or $z.auth.hadoop $z.auth.trino }}
+      {{- if or $z.authentication.hadoop $z.authentication.trino }}
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}
       - name: wait-for-discovery-service

@@ -38,7 +38,7 @@ spec:
           "yarn-conf"
           "yarn-secret") }}
     spec:
-      {{- if $z.auth.hadoop }}
+      {{- if $z.authentication.hadoop }}
       initContainers:
       {{- include "zookage.waitForKdc" $ | nindent 6 }}
       {{- end }}
