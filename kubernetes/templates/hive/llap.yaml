@@ -1,0 +1,195 @@
+{{- /*
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/ -}}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.hive }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: hive-llap
+  labels:
+    {{- include "zookage.labels" (list "hive" "llap" "backend") | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "zookage.labels" (list "hive" "llap" "backend") | nindent 6 }}
+  serviceName: hive-llap
+  podManagementPolicy: Parallel
+  replicas: {{ $z.llap | ternary 2 0 }}
+  template:
+    metadata:
+      labels:
+        {{- include "zookage.labels" (list "hive" "llap" "backend") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "zookage.checksum" (list $
+          "hadoop-conf"
+          "hadoop-env"
+          "hadoop-secret"
+          "hdfs-conf"
+          "hive-conf"
+          "hive-env"
+          "hive-secret"
+          "java-env"
+          "kerberos-conf"
+          "mapreduce-conf"
+          "tez-conf"
+          "tez-env"
+          "yarn-conf") }}
+    spec:
+      initContainers:
+      {{- if $z.authentication.hadoop }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
+      {{- if and $z.authentication.hadoop $z.enabled.zookeeper }}
+      {{- include "zookage.waitForZookeeper" $ | nindent 6 }}
+      {{- end }}
+      - name: wait-for-metastore
+        image: {{ include "zookage.image" (list $ "util") }}
+        args:
+        - wait-for-rollout
+        - statefulset/hive-metastore-server
+      - name: wait-for-dns
+        image: {{ include "zookage.image" (list $ "util") }}
+        args:
+        - wait-for-dns
+      containers:
+      - name: llap
+        image: {{ include "zookage.image" (list $ "hive") }}
+        workingDir: /mnt
+        command:
+        - /bin/sh
+        - -lc
+        args:
+        - >-
+          exec java
+          -Xms512m
+          -Xmx1024m
+          -Dhttp.maxConnections=5
+          -server
+          -Djava.net.preferIPv4Stack=true
+          --add-opens=java.base/java.lang=ALL-UNNAMED
+          --add-opens=java.base/java.net=ALL-UNNAMED
+          --add-opens=java.base/java.util=ALL-UNNAMED
+          --add-opens=java.base/java.util.concurrent=ALL-UNNAMED
+          --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED
+          --add-opens=java.base/java.io=ALL-UNNAMED
+          --add-opens=java.base/java.lang.invoke=ALL-UNNAMED
+          --add-opens=java.base/java.lang.reflect=ALL-UNNAMED
+          --add-opens=java.base/java.math=ALL-UNNAMED
+          --add-opens=java.base/java.nio=ALL-UNNAMED
+          --add-opens=java.base/java.text=ALL-UNNAMED
+          --add-opens=java.base/java.time=ALL-UNNAMED
+          --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED
+          --add-opens=java.base/jdk.internal.reflect=ALL-UNNAMED
+          --add-opens=java.sql/java.sql=ALL-UNNAMED
+          --add-opens=java.base/sun.nio.ch=ALL-UNNAMED
+          --add-opens=java.base/sun.nio.cs=ALL-UNNAMED
+          --add-opens=java.base/java.util.regex=ALL-UNNAMED
+          --add-opens=java.base/java.security=ALL-UNNAMED
+          --add-opens=java.base/sun.security.provider=ALL-UNNAMED
+          -XX:+UseNUMA
+          -XX:+UseParallelGC
+          -Dlog4j.configurationFile=llap-daemon-log4j2.properties
+          -classpath
+          "/etc/hadoop/conf:/etc/hive/conf:/etc/tez/conf:/opt/hive/lib/*:/opt/tez/*:/opt/tez/lib/*:$(/opt/hadoop/bin/hadoop
+          classpath)"
+          org.apache.hadoop.hive.llap.daemon.impl.LlapDaemon
+        envFrom:
+        - configMapRef:
+            name: hadoop-env
+        - configMapRef:
+            name: hive-env
+        - configMapRef:
+            name: java-env
+        - configMapRef:
+            name: tez-env
+        env:
+        - name: LD_LIBRARY_PATH
+          value: "/opt/hadoop/lib/native"
+        readinessProbe:
+          tcpSocket:
+            port: 15000
+        volumeMounts:
+        - name: hadoop-conf
+          mountPath: /etc/hadoop/conf
+        - name: hadoop-secret
+          mountPath: /run/secrets/zookage/hadoop
+        - name: hive-conf
+          mountPath: /etc/hive/conf
+        - name: hive-secret
+          mountPath: /run/secrets/zookage/hive
+        - name: kerberos-conf
+          mountPath: /etc/krb5.conf
+          subPath: krb5.conf
+        - name: tez-conf
+          mountPath: /etc/tez/conf
+        - name: mnt
+          mountPath: /mnt
+        - name: hadoop-src
+          mountPath: /opt/hadoop
+          subPath: opt/hadoop
+        - name: tez-src
+          mountPath: /opt/tez
+          subPath: opt/tez
+      terminationGracePeriodSeconds: 5
+      volumes:
+      - name: hadoop-conf
+        projected:
+          sources:
+          - configMap:
+              name: hadoop-conf
+          - configMap:
+              name: hdfs-conf
+          - configMap:
+              name: mapreduce-conf
+          - configMap:
+              name: yarn-conf
+      - name: hadoop-secret
+        secret:
+          secretName: hadoop-secret
+      - name: hive-conf
+        configMap:
+          name: hive-conf
+      - name: hive-secret
+        secret:
+          secretName: hive-secret
+          defaultMode: 0444
+      - name: kerberos-conf
+        configMap:
+          name: kerberos-conf
+      - name: tez-conf
+        configMap:
+          name: tez-conf
+      - name: mnt
+        emptyDir: {}
+      - name: hadoop-src
+        image:
+          reference: {{ include "zookage.image" (list $ "hadoop") }}
+          pullPolicy: IfNotPresent
+      - name: tez-src
+        image:
+          reference: {{ include "zookage.image" (list $ "tez") }}
+          pullPolicy: IfNotPresent
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hive-llap
+  labels:
+    {{- include "zookage.labels" (list "hive" "llap" "backend") | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "zookage.labels" (list "hive" "llap" "backend") | nindent 4 }}
+  publishNotReadyAddresses: true
+{{- end }}

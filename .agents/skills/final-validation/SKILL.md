@@ -38,7 +38,7 @@ Run the repo's expensive parameterized integration flow in a circular order, usi
    - Treat every file in `test/kubernetes/*.yaml` as a variant passed to `./test/integration.sh <stem>`.
    - Track the current cycle's starting variant and successful variants, including results from earlier commands in the same validation task. Honor the user's requested order.
 3. Run the sweep.
-   - Use the bundled script so each variant is exercised through `./test/integration.sh <variant>` and the checked-in `kubernetes/kustomization.yaml` is restored at exit.
+   - Use the bundled script so each variant is exercised through `./test/integration.sh <variant>` and the cluster is restored to the selection in `kubernetes/values.yaml` at exit.
    - Stop on the first failure unless the user explicitly wants a full failure inventory.
 4. Diagnose the failing stage.
    - Read the failing section name from `./test/integration.sh` output.
@@ -50,7 +50,7 @@ Run the repo's expensive parameterized integration flow in a circular order, usi
 6. Resume from the failure and complete one cycle.
    - A focused subsystem check may help diagnose the fix, but it does not count as a full variant pass.
    - Use `./.agents/skills/final-validation/scripts/run_all_variants.sh --start-at <failing-variant>` to confirm the repaired variant first, then continue through the remaining variants in circular order.
-   - Do not run the repaired variant separately and then repeat it in the wrapper. If it has already passed after the fix, count that result and execute only the remaining variants with `./test/integration.sh <variant>`; preserve and restore the original kustomization and cluster as the wrapper does.
+   - Do not run the repaired variant separately and then repeat it in the wrapper. If it has already passed after the fix, count that result and execute only the remaining variants with `./test/integration.sh <variant>`; restore the cluster with `./bin/down` and `./bin/up` as the wrapper does.
    - If another variant fails, fix it and make that variant the start of the new confirmation cycle. Results from before the latest functional fix do not complete that new cycle.
    - Stop when every variant has passed once in the current cycle. For example: `all` passes, `auth` fails, fix, then `auth → ha → llap-auth → llap → all` passes: validation is complete, without another `auth` run or full sweep.
    - Re-run `./test/lint.sh` once code changes settle.
@@ -68,4 +68,4 @@ Run the repo's expensive parameterized integration flow in a circular order, usi
 
 ### scripts/run_all_variants.sh
 
-Enumerate every `test/kubernetes/*.yaml` stem, optionally rotate the order with `--start-at <variant>`, execute `./test/integration.sh <variant>` once per variant, and restore the original `kubernetes/kustomization.yaml` when finished.
+Enumerate every `test/kubernetes/*.yaml` stem, optionally rotate the order with `--start-at <variant>`, execute `./test/integration.sh <variant>` once per variant, and restore the cluster to the selection in `kubernetes/values.yaml` when finished.

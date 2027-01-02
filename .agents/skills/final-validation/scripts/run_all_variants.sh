@@ -18,14 +18,12 @@ readonly skill_dir=$(cd "${script_dir}/.."; pwd)
 readonly repo_dir=$(cd "${skill_dir}/../../.."; pwd)
 readonly test_dir="${repo_dir}/test"
 readonly variant_dir="${test_dir}/kubernetes"
-readonly target_kustomization="${repo_dir}/kubernetes/kustomization.yaml"
 
 continue_on_failure=0
 dry_run=0
 list_only=0
 restore_cluster=1
 start_at=""
-original_kustomization=""
 
 usage() {
   cat <<'EOF'
@@ -38,7 +36,7 @@ Options:
   --continue-on-failure  Keep running after a failure and report all failing variants
   --dry-run              Print the commands that would run without changing the cluster
   --list                 Print the discovered variant order and exit
-  --no-restore-cluster   Restore kubernetes/kustomization.yaml but skip the final down/up
+  --no-restore-cluster   Leave the last variant running instead of restarting with kubernetes/values.yaml
   --help                 Show this message
 EOF
 }
@@ -115,24 +113,16 @@ cleanup() {
   trap - EXIT INT TERM
   local cleanup_failed=0
 
-  if [[ -z "${original_kustomization}" ]]; then
+  if [[ "${dry_run}" -eq 1 || "${restore_cluster}" -eq 0 ]]; then
     exit "${status}"
   fi
 
   set +e
 
-  if ! cmp -s "${original_kustomization}" "${target_kustomization}"; then
-    cp "${original_kustomization}" "${target_kustomization}" || cleanup_failed=1
-
-    if [[ "${dry_run}" -eq 0 && "${restore_cluster}" -eq 1 ]]; then
-      echo
-      echo "=== Restoring original cluster configuration ==="
-      "${repo_dir}/bin/down" || cleanup_failed=1
-      "${repo_dir}/bin/up" || cleanup_failed=1
-    fi
-  fi
-
-  rm -f "${original_kustomization}" || cleanup_failed=1
+  echo
+  echo "=== Restoring the cluster to kubernetes/values.yaml ==="
+  "${repo_dir}/bin/down" || cleanup_failed=1
+  "${repo_dir}/bin/up" || cleanup_failed=1
 
   if [[ "${cleanup_failed}" -ne 0 && "${status}" -eq 0 ]]; then
     status=1
@@ -192,8 +182,6 @@ if [[ "${list_only}" -eq 1 ]]; then
   exit 0
 fi
 
-original_kustomization=$(mktemp "${TMPDIR:-/tmp}/final-validation.XXXXXX")
-cp "${target_kustomization}" "${original_kustomization}"
 trap cleanup EXIT INT TERM
 
 echo "Discovered variants:"

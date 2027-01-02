@@ -1,0 +1,109 @@
+{{- /*
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/ -}}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.hdfs }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: hdfs-journalnode
+  labels:
+    {{- include "zookage.labels" (list "hdfs" "journalnode" "backend") | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "zookage.labels" (list "hdfs" "journalnode" "backend") | nindent 6 }}
+  serviceName: hdfs-journalnode
+  podManagementPolicy: Parallel
+  replicas: {{ $z.ha.hdfs | ternary 3 0 }}
+  template:
+    metadata:
+      labels:
+        {{- include "zookage.labels" (list "hdfs" "journalnode" "backend") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "zookage.checksum" (list $
+          "hadoop-env"
+          "hadoop-hdfs-conf"
+          "hdfs-conf"
+          "hdfs-secret"
+          "java-env"
+          "kerberos-conf"
+          "shared-conf") }}
+    spec:
+      {{- if $z.authentication.hadoop }}
+      initContainers:
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
+      containers:
+      - name: journalnode
+        image: {{ include "zookage.image" (list $ "hadoop") }}
+        command:
+        - $(HADOOP_HOME)/bin/hdfs
+        args:
+        - journalnode
+        envFrom:
+        - configMapRef:
+            name: hadoop-env
+        - configMapRef:
+            name: java-env
+        readinessProbe:
+          tcpSocket:
+            port: 8485
+        securityContext:
+          runAsUser: 1011
+          runAsGroup: 1010
+        volumeMounts:
+        - name: hadoop-conf
+          mountPath: /etc/hadoop/conf
+        - name: shared-conf
+          mountPath: /etc/zookage/shared
+        - name: kerberos-conf
+          mountPath: /etc/krb5.conf
+          subPath: krb5.conf
+        - name: hdfs-secret
+          mountPath: /run/secrets/zookage/hdfs
+        - name: mnt
+          mountPath: /mnt
+      terminationGracePeriodSeconds: 5
+      volumes:
+      - name: shared-conf
+        configMap:
+          name: shared-conf
+      - name: hadoop-conf
+        projected:
+          sources:
+          - configMap:
+              name: hadoop-hdfs-conf
+          - configMap:
+              name: hdfs-conf
+      - name: kerberos-conf
+        configMap:
+          name: kerberos-conf
+      - name: hdfs-secret
+        secret:
+          secretName: hdfs-secret
+          defaultMode: 0444
+      - name: mnt
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hdfs-journalnode
+  labels:
+    {{- include "zookage.labels" (list "hdfs" "journalnode" "backend") | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "zookage.labels" (list "hdfs" "journalnode" "backend") | nindent 4 }}
+{{- end }}

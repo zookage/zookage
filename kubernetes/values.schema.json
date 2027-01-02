@@ -1,0 +1,301 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "global": {
+      "type": "object"
+    },
+    "services": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "client": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "tools": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "hbase": {
+                  "type": "boolean"
+                },
+                "hive": {
+                  "type": "boolean"
+                },
+                "ozone": {
+                  "type": "boolean"
+                },
+                "spark": {
+                  "type": "boolean"
+                },
+                "tez": {
+                  "type": "boolean"
+                },
+                "trino": {
+                  "type": "boolean"
+                },
+                "zookeeper": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "console": {
+          "$ref": "#/$defs/service"
+        },
+        "hdfs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "authorization": {
+              "type": "boolean"
+            },
+            "authentication": {
+              "type": "boolean"
+            },
+            "ha": {
+              "type": "boolean"
+            }
+          }
+        },
+        "yarn": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "authorization": {
+              "type": "boolean"
+            },
+            "authentication": {
+              "type": "boolean"
+            },
+            "ha": {
+              "type": "boolean"
+            }
+          }
+        },
+        "mapreduce": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "authentication": {
+              "type": "boolean"
+            }
+          }
+        },
+        "tez": {
+          "$ref": "#/$defs/service"
+        },
+        "hiveMetastore": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "authorization": {
+              "type": "boolean"
+            }
+          }
+        },
+        "hive": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "authentication": {
+              "type": "boolean"
+            },
+            "authorization": {
+              "type": "boolean"
+            },
+            "llap": {
+              "type": "boolean"
+            }
+          }
+        },
+        "hbase": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "authentication": {
+              "type": "boolean"
+            },
+            "authorization": {
+              "type": "boolean"
+            }
+          }
+        },
+        "ozone": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "authentication": {
+              "type": "boolean"
+            },
+            "authorization": {
+              "type": "boolean"
+            }
+          }
+        },
+        "spark": {
+          "$ref": "#/$defs/service"
+        },
+        "trino": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "authentication": {
+              "type": "boolean"
+            },
+            "authorization": {
+              "type": "boolean"
+            }
+          }
+        },
+        "zookeeper": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "authentication": {
+              "type": "boolean"
+            }
+          }
+        },
+        "kerberos": {
+          "$ref": "#/$defs/service"
+        },
+        "keycloak": {
+          "$ref": "#/$defs/service"
+        },
+        "openldap": {
+          "$ref": "#/$defs/service"
+        },
+        "postgres": {
+          "$ref": "#/$defs/service"
+        },
+        "ranger": {
+          "$ref": "#/$defs/service"
+        },
+        "hadoop": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "authentication": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "util": {
+          "$ref": "#/$defs/image"
+        },
+        "console": {
+          "$ref": "#/$defs/image"
+        },
+        "hadoop": {
+          "$ref": "#/$defs/image"
+        },
+        "hbase": {
+          "$ref": "#/$defs/image"
+        },
+        "hive": {
+          "$ref": "#/$defs/image"
+        },
+        "hiveMetastore": {
+          "$ref": "#/$defs/image"
+        },
+        "kdc": {
+          "$ref": "#/$defs/image"
+        },
+        "keycloak": {
+          "$ref": "#/$defs/image"
+        },
+        "openldap": {
+          "$ref": "#/$defs/image"
+        },
+        "ozone": {
+          "$ref": "#/$defs/image"
+        },
+        "postgres": {
+          "$ref": "#/$defs/image"
+        },
+        "ranger": {
+          "$ref": "#/$defs/image"
+        },
+        "spark": {
+          "$ref": "#/$defs/image"
+        },
+        "tez": {
+          "$ref": "#/$defs/image"
+        },
+        "trino": {
+          "$ref": "#/$defs/image"
+        },
+        "zookeeper": {
+          "$ref": "#/$defs/image"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "tag"
+      ]
+    }
+  }
+}

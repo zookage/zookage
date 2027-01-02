@@ -1,6 +1,6 @@
 ---
 name: update-dependencies
-description: Update pinned dependency versions in this repository. Use when Codex needs to bump Docker base-image digests, lint/test container images, Kubernetes image tags, GitHub Actions workflow pins, or Maven dependency and tooling versions in `docker/images.env`, `docker/*/Dockerfile`, `docker/build-*.sh`, `kubernetes/kustomization.yaml`, `test/kubernetes/*.yaml`, `test/*.sh`, `.github/workflows/ci.yaml`, or `console/pom.xml`. Prefer the latest upstream LTS release when the dependency publishes one; otherwise prefer the latest upstream release that stays on the current OS or image variant unless the user asks to change tracks.
+description: Update pinned dependency versions in this repository. Use when Codex needs to bump Docker base-image digests, lint/test container images, Kubernetes image tags, GitHub Actions workflow pins, or Maven dependency and tooling versions in `docker/images.env`, `docker/*/Dockerfile`, `docker/build-*.sh`, `kubernetes/values.yaml`, `bin/helm`, `test/*.sh`, `.github/workflows/ci.yaml`, or `console/pom.xml`. Prefer the latest upstream LTS release when the dependency publishes one; otherwise prefer the latest upstream release that stays on the current OS or image variant unless the user asks to change tracks.
 ---
 
 # Update Dependencies
@@ -17,11 +17,12 @@ Use this skill to make small, consistent dependency bumps in this repository. Tr
 2. Update the source of truth.
    - Edit `docker/images.env` for pinned base-image digests and upstream builder images.
    - For digest-only refreshes of existing tags, run `./docker/update-image-digests.sh [IMAGE_VARIABLE ...]` instead of editing digests by hand.
-   - Edit `kubernetes/kustomization.yaml` for runtime image tags resolved through Kustomize.
+   - Edit `images` in `kubernetes/values.yaml` for runtime image tags.
    - Edit `test/hadolint.sh`, `test/license.sh`, or similar test scripts for tooling containers used only in checks.
    - Edit `.github/workflows/ci.yaml` for GitHub Actions `uses:` pins and workflow-local Java or toolchain versions such as `actions/setup-java` `java-version`.
    - Edit `console/pom.xml` for Maven dependency, plugin, or tooling versions. Prefer updating a property in `<properties>` when the dependency or plugin already consumes that property.
-   - Edit a manifest directly for images not routed through Kustomize, such as `kubernetes/base/tez/ui/deployment.yaml`.
+   - Edit `bin/helm` for the Helm version.
+   - Edit a template directly for images not listed in `kubernetes/values.yaml`, such as `kubernetes/templates/tez/ui.yaml`.
    - Edit a Dockerfile only when the version is declared there, such as `ARG kubectl_version` in `docker/util/Dockerfile`.
 
 3. Choose the target version conservatively.
@@ -34,7 +35,6 @@ Use this skill to make small, consistent dependency bumps in this repository. Tr
    - Call out any case where "latest" is ambiguous or would require changing OS family, major runtime, or image flavor.
 
 4. Propagate coupled changes.
-   - Keep `test/kubernetes/all.yaml`, `test/kubernetes/ha.yaml`, and `test/kubernetes/llap.yaml` aligned with `kubernetes/kustomization.yaml`; `test/integration.sh` can copy those fixtures over the main kustomization during test runs.
    - When changing a value in `docker/images.env`, verify which `docker/build-*.sh` passes it into which Dockerfile before deciding the bump is complete.
    - When changing the console Java level in `console/pom.xml`, check `.github/workflows/ci.yaml`, `docker/images.env`, and `docker/build-console.sh` and keep them aligned when the requested bump is a toolchain move.
    - When `console/pom.xml` exposes a version through `<properties>`, update the property once and keep the plugin or dependency consumers pointed at that property.
@@ -50,18 +50,18 @@ Use this skill to make small, consistent dependency bumps in this repository. Tr
 - Base build images: `docker/images.env`
 - Build-arg wiring: `docker/build-*.sh`
 - Direct Dockerfile version args: `docker/*/Dockerfile`
-- Runtime image tags: `kubernetes/kustomization.yaml`
-- Test kustomization fixtures: `test/kubernetes/*.yaml`
+- Runtime image tags: `kubernetes/values.yaml`
+- Helm: `bin/helm`
 - Tooling containers used in tests: `test/*.sh`
 - CI workflow pins: `.github/workflows/ci.yaml`
 - Console Maven versions: `console/pom.xml`
-- Direct manifest pins outside Kustomize: `kubernetes/base/**`
+- Direct manifest pins outside the values: `kubernetes/templates/**`
 
 ## Search Shortcuts
 
 - Run `./.agents/skills/update-dependencies/scripts/find_dependency_refs.sh` to print the common pin locations.
 - Run `./.agents/skills/update-dependencies/scripts/find_dependency_refs.sh hadolint` to find a named dependency quickly.
-- Use `rg -n "newTag:" kubernetes/kustomization.yaml test/kubernetes` when aligning runtime tags.
+- Use `rg -n "tag:" kubernetes/values.yaml` when auditing runtime tags.
 - Use `rg -n "^[A-Z0-9_]+_IMAGE=" docker/images.env` when auditing base-image digests.
 - Use `rg -n "uses:|java-version:" .github/workflows/ci.yaml` when checking CI workflow pins.
 - Use `rg -n "<[^/][^>]*version>|<maven.compiler.release>" console/pom.xml` when auditing console Maven versions.
@@ -69,7 +69,6 @@ Use this skill to make small, consistent dependency bumps in this repository. Tr
 ## Guardrails
 
 - Keep changes minimal and scoped to the requested dependency.
-- Treat mirrored test fixtures as part of the same change unless the user explicitly wants divergence.
 - Do not edit unrelated component tags just because they appear nearby.
 - Keep the current OS, distro, and runtime track unless the user explicitly asks to move it.
 - Treat an upstream LTS designation as a stronger signal than "latest" when both exist, and call out any dependency where LTS status is unclear or vendor-specific.

@@ -1,0 +1,132 @@
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+
+# Services to run. A service also runs when another one needs it: for example, hive starts yarn and hdfs.
+#   authentication: clients must authenticate with Kerberos. Connections to Hadoop follow hadoop.authentication.
+#   authorization: Ranger authorizes access.
+#   ha: run in high availability mode.
+services:
+  client:
+    enabled: true
+    # Command line tools installed in client-node-0, independently from the services below.
+    tools:
+      hbase: false
+      hive: true
+      ozone: false
+      spark: false
+      tez: false
+      trino: false
+      zookeeper: false
+  console:
+    enabled: true
+  hadoop:
+    # Shared by hdfs, yarn, and mapreduce
+    authentication: false
+  hdfs:
+    enabled: true
+    authorization: false
+    ha: false
+  yarn:
+    enabled: true
+    authorization: false
+    ha: false
+  mapreduce:
+    enabled: false
+  tez:
+    enabled: true
+  hiveMetastore:
+    enabled: true
+    authorization: false
+  hive:
+    enabled: true
+    authentication: false
+    authorization: false
+    # Run queries on LLAP daemons
+    llap: false
+  hbase:
+    enabled: false
+    authentication: false
+    authorization: false
+  ozone:
+    enabled: false
+    authentication: false
+    authorization: false
+  spark:
+    enabled: false
+  trino:
+    enabled: false
+    authentication: false
+    authorization: false
+  zookeeper:
+    enabled: false
+    authentication: false
+  kerberos:
+    enabled: false
+  keycloak:
+    enabled: false
+  openldap:
+    enabled: true
+  postgres:
+    enabled: true
+  ranger:
+    enabled: false
+
+images:
+  util:
+    repository: zookage/zookage-util
+    tag: '0.6.1'
+  console:
+    repository: zookage/zookage-console
+    tag: '0.6.1'
+  hadoop:
+    repository: zookage/zookage-hadoop
+    tag: '3.4.3-zookage-0.6'
+  hbase:
+    repository: zookage/zookage-hbase
+    tag: '2.6.7-zookage-0.6'
+  hive:
+    repository: zookage/zookage-hive
+    tag: '4.2.1-zookage-0.6'
+  hiveMetastore:
+    repository: zookage/zookage-hive-metastore
+    tag: '4.2.1-zookage-0.6'
+  kdc:
+    repository: zookage/zookage-kdc
+    tag: '0.6.1'
+  keycloak:
+    repository: zookage/zookage-keycloak
+    tag: '26.8-zookage-0.6'
+  openldap:
+    repository: zookage/zookage-openldap
+    tag: '0.6.1'
+  ozone:
+    repository: zookage/zookage-ozone
+    tag: '2.2.2-zookage-0.6'
+  postgres:
+    repository: postgres
+    tag: '18.7'
+  ranger:
+    repository: zookage/zookage-ranger
+    tag: '2.9.0-zookage-0.6'
+  spark:
+    repository: zookage/zookage-spark
+    tag: '4.1.4-zookage-0.6'
+  tez:
+    repository: zookage/zookage-tez
+    tag: '0.10.5-zookage-0.6'
+  trino:
+    repository: zookage/zookage-trino
+    tag: '484-zookage-0.6'
+  zookeeper:
+    repository: zookage/zookage-zookeeper
+    tag: '3.9.7-zookage-0.6'

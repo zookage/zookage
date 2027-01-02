@@ -15,13 +15,13 @@ set -eu
 
 readonly test_dir=$(cd "$(dirname "$0")"; pwd)
 readonly repo_dir=$(cd "${test_dir}/.."; pwd)
-readonly kustomization_name=${1:-}
+readonly profile=${1:-}
 if [[ $# -ge 1 ]]; then
-  case "${kustomization_name}" in
+  case "${profile}" in
     auth|llap-auth) export ZOOKAGE_AUTH_TEST=1 ;;
     *) export ZOOKAGE_AUTH_TEST=0 ;;
   esac
-  case "${kustomization_name}" in
+  case "${profile}" in
     llap|llap-auth) export ZOOKAGE_LLAP_TEST=1 ;;
     *) export ZOOKAGE_LLAP_TEST=0 ;;
   esac
@@ -36,17 +36,15 @@ run_test() {
 }
 
 if [[ $# -ge 1 ]]; then
-  readonly source_kustomization="${test_dir}/kubernetes/${kustomization_name}.yaml"
-  readonly target_kustomization="${repo_dir}/kubernetes/kustomization.yaml"
+  readonly values_file="${test_dir}/kubernetes/${profile}.yaml"
 
-  if [[ ! -f "${source_kustomization}" ]]; then
-    echo "No such kustomization: ${source_kustomization}" >&2
+  if [[ ! -f "${values_file}" ]]; then
+    echo "No such profile: ${values_file}" >&2
     exit 1
   fi
 
-  cp "${source_kustomization}" "${target_kustomization}"
   "${repo_dir}/bin/down"
-  "${repo_dir}/bin/up"
+  "${repo_dir}/bin/up" "${values_file}"
 fi
 
 if [[ ${ZOOKAGE_AUTH_TEST:-0} == 1 ]]; then

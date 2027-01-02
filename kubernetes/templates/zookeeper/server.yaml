@@ -1,0 +1,139 @@
+{{- /*
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/ -}}
+{{- $z := include "zookage.context" $ | fromYaml }}
+{{- if $z.enabled.zookeeper }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: zookeeper-server
+  labels:
+    {{- include "zookage.labels" (list "zookeeper" "server" "backend") | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "zookage.labels" (list "zookeeper" "server" "backend") | nindent 6 }}
+  serviceName: zookeeper-server
+  podManagementPolicy: Parallel
+  replicas: 3
+  template:
+    metadata:
+      labels:
+        {{- include "zookage.labels" (list "zookeeper" "server" "backend") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "zookage.checksum" (list $
+          "java-env"
+          "kerberos-conf"
+          "zookeeper-conf"
+          "zookeeper-env"
+          "zookeeper-secret") }}
+    spec:
+      initContainers:
+      {{- if $z.authentication.zookeeper }}
+      {{- include "zookage.waitForKdc" $ | nindent 6 }}
+      {{- end }}
+      - name: wait-for-dns
+        image: {{ include "zookage.image" (list $ "util") }}
+        args:
+        - wait-for-dns
+      - name: init
+        image: {{ include "zookage.image" (list $ "zookeeper") }}
+        command:
+        - /bin/bash
+        args:
+        - -c
+        - |
+          readonly myid=$(( ${POD_NAME##*-} + 1 ))
+          /opt/zookeeper/bin/zkServer-initialize.sh "--configfile=${ZOOCFGDIR}/zoo.cfg" "--myid=${myid}"
+        envFrom:
+        - configMapRef:
+            name: zookeeper-env
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        volumeMounts:
+        - name: zookeeper-conf
+          mountPath: /etc/zookeeper/conf
+        - name: mnt
+          mountPath: /mnt
+      containers:
+      - name: server
+        image: {{ include "zookage.image" (list $ "zookeeper") }}
+        command:
+        - /opt/zookeeper/bin/zkServer.sh
+        args:
+        - start-foreground
+        envFrom:
+        - configMapRef:
+            name: zookeeper-env
+        - configMapRef:
+            name: java-env
+        {{- if $z.authentication.zookeeper }}
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: JMXDISABLE
+          value: "true"
+        - name: SERVER_JVMFLAGS
+          value: >-
+            --add-opens=java.base/java.lang=ALL-UNNAMED
+            -Djava.security.auth.login.config=/etc/zookeeper/conf/server-jaas.conf
+            -Dzookage.zookeeper.server.principal=zookeeper/$(POD_NAME).zookeeper-server.zookage.svc.cluster.local@ZOOKAGE.LOCAL
+        {{- end }}
+        readinessProbe:
+          tcpSocket:
+            port: 2181
+        volumeMounts:
+        - name: kerberos-conf
+          mountPath: /etc/krb5.conf
+          subPath: krb5.conf
+        - name: zookeeper-secret
+          mountPath: /run/secrets/zookage/zookeeper
+        - name: zookeeper-conf
+          mountPath: /etc/zookeeper/conf
+        - name: mnt
+          mountPath: /mnt
+      terminationGracePeriodSeconds: 5
+      volumes:
+      - name: kerberos-conf
+        configMap:
+          name: kerberos-conf
+      - name: zookeeper-secret
+        secret:
+          secretName: zookeeper-secret
+          defaultMode: 0444
+      - name: zookeeper-conf
+        configMap:
+          name: zookeeper-conf
+      - name: mnt
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: zookeeper-server
+  labels:
+    {{- include "zookage.labels" (list "zookeeper" "server" "backend") | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "zookage.labels" (list "zookeeper" "server" "backend") | nindent 4 }}
+  publishNotReadyAddresses: true
+  ports:
+  - name: client
+    port: 2181
+{{- end }}

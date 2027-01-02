@@ -15,14 +15,15 @@ set -u
 
 readonly NAMESPACE=zookage
 readonly bin_dir=$(cd "$(dirname "$0")"; pwd)
-readonly repo_dir=$(cd "${bin_dir}/.."; pwd)
-readonly util_image=${ZOOKAGE_UTIL_IMAGE:-zookage/zookage-util:0.6.1}
+readonly values_file=${1:-/dev/null}
 
-# Complete template evaluation and hashing before changing the cluster.
-manifest=$(docker run --rm --network=none --read-only --tmpfs /tmp \
-  --mount "type=bind,source=${repo_dir}/kubernetes,target=/workspace,readonly" \
-  --workdir /workspace "${util_image}" \
-  kubectl kustomize . --enable-alpha-plugins) || exit $?
+if [[ $# -gt 1 ]]; then
+  echo "Usage: $0 [<values file overriding kubernetes/values.yaml>]" >&2
+  exit 1
+fi
+
+# Complete template evaluation before changing the cluster.
+manifest=$("${bin_dir}/helm" template "${NAMESPACE}" . --values - < "${values_file}") || exit $?
 readonly manifest
 
 if kubectl get namespace ${NAMESPACE} &> /dev/null; then
@@ -36,7 +37,10 @@ fi
 
 set -e
 
-printf '%s\n' "${manifest}" | kubectl apply --filename -
+if ! kubectl get namespace ${NAMESPACE} &> /dev/null; then
+  kubectl create namespace ${NAMESPACE}
+fi
+printf '%s\n' "${manifest}" | "${bin_dir}/kubectl" apply --filename -
 previous=''
 while true; do
   set +e

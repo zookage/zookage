@@ -4,12 +4,13 @@
 
 | Surface | Source of truth | Coupled files | Notes |
 | --- | --- | --- | --- |
-| Base build images and digests | `docker/images.env` | `docker/build-*.sh`, `docker/*/Dockerfile` | Contains the Ubuntu, Temurin, Maven, Keycloak, and Go image pins used by the local build scripts. |
-| Runtime Zookage image tags | `kubernetes/kustomization.yaml` | `test/kubernetes/all.yaml`, `test/kubernetes/ha.yaml`, `test/kubernetes/llap.yaml` | `test/integration.sh` can copy a test fixture over the main kustomization before bringing the cluster up. |
+| Base build images and digests | `docker/images.env` | `docker/build-*.sh`, `docker/*/Dockerfile` | Contains the Ubuntu, Temurin, Maven, and Keycloak image pins used by the local build scripts. |
+| Runtime image tags | `images` in `kubernetes/values.yaml` | None | The profiles in `test/kubernetes/*.yaml` do not override images. |
+| Helm | `bin/helm` | None | Used by `bin/up` and `test/helmlint.sh`. |
 | Lint and check containers | `test/hadolint.sh`, `test/license.sh` | None | Versions live directly in the scripts rather than in a shared config file. |
 | GitHub Actions workflow pins | `.github/workflows/ci.yaml` | None for action-only bumps; `console/pom.xml`, `docker/images.env`, and `docker/build-console.sh` for console Java toolchain moves | Covers `uses:` pins and workflow-local Java/toolchain values such as `actions/setup-java` `java-version`. |
 | Console Maven versions | `console/pom.xml` | `.github/workflows/ci.yaml` for Java level bumps; `docker/console/Dockerfile` consumes the same POM during image builds | Prefer property-backed versions such as `quarkus.platform.version`, plugin versions, and `maven.compiler.release` over repeated consumer edits. Do not treat the project artifact version as a dependency pin by default. |
-| Manifest-local images | `kubernetes/base/**` | None unless the same image is reused elsewhere | Example: `kubernetes/base/tez/ui/deployment.yaml` pins `tomcat:11.0.18-jdk21-temurin` directly. |
+| Manifest-local images | `kubernetes/templates/**` | None unless the same image is reused elsewhere | Example: `kubernetes/templates/tez/ui.yaml` pins `tomcat:11.0.18-jdk21-temurin` directly. |
 | Dockerfile-local version args | `docker/*/Dockerfile` | Matching `docker/build-*.sh` inputs when applicable | Example: `docker/util/Dockerfile` defines `kubectl_version=v1.35.1`. |
 
 ## Useful commands
@@ -17,7 +18,7 @@
 - `./.agents/skills/update-dependencies/scripts/find_dependency_refs.sh`
 - `./.agents/skills/update-dependencies/scripts/find_dependency_refs.sh <pattern>`
 - `./docker/update-image-digests.sh [IMAGE_VARIABLE ...]` (omit variables to refresh all tracked image digests)
-- `rg -n "newTag:" kubernetes/kustomization.yaml test/kubernetes`
+- `rg -n "tag:" kubernetes/values.yaml`
 - `rg -n "ARG .*version|^FROM " docker/*/Dockerfile`
 - `rg -n "^[A-Z0-9_]+_IMAGE=" docker/images.env`
 - `rg -n "uses:|java-version:" .github/workflows/ci.yaml`
@@ -37,7 +38,7 @@
 
 - `hadolint/hadolint:v2.14.0` in `test/hadolint.sh`
 - `apache/skywalking-eyes:0.8.0` in `test/license.sh`
-- `tomcat:11.0.18-jdk21-temurin` in `kubernetes/base/tez/ui/deployment.yaml`
+- `tomcat:11.0.18-jdk21-temurin` in `kubernetes/templates/tez/ui.yaml`
 - `kubectl_version=v1.35.2` in `docker/util/Dockerfile`
 - `actions/setup-java@v4` and `java-version: '25'` in `.github/workflows/ci.yaml`
 - `quarkus.platform.version`, `maven.compiler.release`, and plugin version properties in `console/pom.xml`

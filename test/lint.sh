@@ -27,6 +27,10 @@ echo "All shell scripts look good!"
 "${test_dir}/yamllint.sh"
 echo "All YAML files look good!"
 
+"${test_dir}/integration/divider.sh" "Lint the Helm chart"
+"${test_dir}/helmlint.sh"
+echo "The Helm chart looks good!"
+
 "${test_dir}/integration/divider.sh" "Lint license headers"
 "${test_dir}/license.sh"
 echo "All license headers look good!"
